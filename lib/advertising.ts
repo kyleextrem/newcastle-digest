@@ -34,7 +34,6 @@ export const LAUNCH_PACKAGE_POINTS = [
   'One sponsored feature in a Wednesday newsletter',
   'Supporter mentions across 4–5 newsletter editions',
   'One sponsored Journal article',
-  'One dedicated Instagram feed post or carousel',
   'Priority scheduling',
 ] as const;
 
@@ -134,7 +133,7 @@ export const ADVERTISING_OFFERS = [
       'We’ll reply with a plan and a price.',
     ],
     inclusions: [
-      'Launch Package, $600 over four weeks. One sponsored feature in a Wednesday newsletter, supporter mentions across 4–5 newsletter editions, one sponsored Journal article, one dedicated Instagram feed post or carousel, and priority scheduling. The Instagram post uses images the advertiser supplies. Newcastle Digest writes the caption and publishes it. The post is labelled as advertising. No photography session, video or Reel.',
+      'Launch Package, $600 over four weeks. One sponsored feature in a Wednesday newsletter, supporter mentions across 4–5 newsletter editions, one sponsored Journal article, and priority scheduling.',
       'Custom Engagement, tailored quote. A bigger launch, a series, or a mix of newsletter, Journal and events. We reply with a plan and a price.',
     ],
   },
@@ -173,13 +172,12 @@ export function socialPlusAvailability(packageId: AdvertisingPackage): SocialPlu
   switch (packageId) {
     case 'newsletter-feature':
     case 'sponsored-article':
+    case 'launch-package':
     case 'category-sponsorship':
     case 'monthly-partner':
     case 'ongoing':
     case 'unsure':
       return 'addon';
-    case 'launch-package':
-      return 'included';
     case 'partnership':
     case 'campaigns':
       return 'bespoke';

@@ -73,17 +73,18 @@ describe('advertising enquiry validation', () => {
     if (result.ok) assert.equal(result.enquiry.socialPlus, false);
   });
 
-  it('does not sell Social+ again on the Launch Package', () => {
+  it('allows Social+ to be added to the Launch Package', () => {
     const result = advertising.validateAdvertisingEnquiry({
       ...validEnquiry,
       packageId: 'launch-package',
       socialPlus: true,
     });
-    assert.equal(result.ok, false);
-    assert.equal(
-      advertising.socialPlusRecord('launch-package', false),
-      'Included with the Launch Package',
-    );
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.enquiry.packageId, 'launch-package');
+      assert.equal(result.enquiry.socialPlus, true);
+      assert.equal(advertising.socialPlusRecord(result.enquiry.packageId, result.enquiry.socialPlus), 'Requested (+$150)');
+    }
   });
 
   it('keeps Social+ off quarterly and custom partnerships', () => {
