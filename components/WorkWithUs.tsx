@@ -142,7 +142,7 @@ export function WorkWithUs() {
           ))}
         </ul>
         <p className="mt-4 max-w-3xl font-sans-main text-sm leading-relaxed text-[#251f18]/65">
-          Available with a Newsletter Feature, a Sponsored Article, or an ongoing arrangement we agree. The Launch Package already includes one post. Photography, on-site shoots and video are quoted separately. Paid posts are labelled as advertising.
+          Available with a Newsletter Feature, a Sponsored Article, the Launch Package, or an ongoing arrangement we agree. Photography, on-site shoots and video are quoted separately. Paid posts are labelled as advertising.
         </p>
         <button
           type="button"
