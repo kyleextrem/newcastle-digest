@@ -3,6 +3,7 @@ import 'server-only';
 import {
   ADVERTISING_PIPELINE_LABEL,
   firstNameFrom,
+  formatAdditionalInterests,
   goalLabel,
   packageLabel,
   socialPlusRecord,
@@ -78,11 +79,13 @@ export function internalNotificationEmail(
     `Contact: ${enquiry.name}`,
     `Email: ${enquiry.email}`,
     `Advertising: ${packageLabel(enquiry.packageId)}`,
+    `Additional interests: ${formatAdditionalInterests(enquiry.additionalInterests)}`,
     `Social+: ${socialPlusRecord(enquiry.packageId, enquiry.socialPlus)}`,
     `Promoting: ${goalLabel(enquiry.goal)}`,
+    enquiry.guideInterest ? `Guide interest: ${enquiry.guideInterest}` : null,
     `Notes: ${enquiry.details.trim() || 'None'}`,
     `HubSpot deal: ${dealUrl ?? 'Saved, but the deal link is unavailable.'}`,
-  ];
+  ].filter((line): line is string => line !== null);
   const text = lines.join('\n');
   const html = lines.map((line) => (line ? `<p>${escapeHtml(line)}</p>` : '<br>')).join('');
   return {
@@ -450,12 +453,14 @@ function dealDescription(enquiry: AdvertisingEnquiryInput): string {
   return [
     'Newcastle Digest advertising enquiry',
     `Option: ${packageLabel(enquiry.packageId)}`,
+    `Additional interests: ${formatAdditionalInterests(enquiry.additionalInterests)}`,
     `Social+: ${socialPlusRecord(enquiry.packageId, enquiry.socialPlus)}`,
     `Promoting: ${goalLabel(enquiry.goal)}`,
     `Business: ${enquiry.businessName}`,
     `Name: ${enquiry.name}`,
     `Email: ${enquiry.email}`,
     `Page: /${enquiry.source}`,
+    enquiry.guideInterest ? `Guide interest: ${enquiry.guideInterest}` : '',
     enquiry.details ? `Details: ${enquiry.details}` : '',
   ]
     .filter(Boolean)

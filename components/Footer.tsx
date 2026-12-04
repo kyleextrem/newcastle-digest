@@ -20,7 +20,7 @@ const FOOTER_LINKS_MORE: {
   href: string;
   external?: boolean;
 }[] = [
-  { name: 'Work With Us', href: '/work' },
+  { name: 'Advertise', href: '/work' },
   { name: 'Jobs', href: '/jobs' },
   { name: 'Behind the Digest', href: '/behind' },
   { name: 'Contact', href: '/contact' },

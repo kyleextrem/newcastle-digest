@@ -95,6 +95,34 @@ export function trackGetawaysPartnershipCta(location: string) {
   trackEvent('getaways_partnership_cta_click', { location });
 }
 
+export function trackAdvertisingCtaClick(params: {
+  product_id: string;
+  placement: string;
+}) {
+  trackEvent('advertising_cta_click', params);
+}
+
+export function trackAdvertisingEnquiryOpen(params: {
+  product_id: string;
+  social_plus: boolean;
+  placement: string;
+}) {
+  trackEvent('advertising_enquiry_open', params);
+}
+
+export function trackFeaturedListingClick(params: { listing_type: 'event' | 'job' }) {
+  trackEvent('featured_listing_click', params);
+}
+
+export function trackAdvertisingEnquirySuccess(params: {
+  product_id: string;
+  social_plus: boolean;
+  source: string;
+  additional_interests?: string;
+}) {
+  trackEvent('advertising_enquiry_success', params);
+}
+
 export function trackSponsorImpression(params: SponsorTrackingParams) {
   trackEvent('sponsor_impression', params);
 }

@@ -2,12 +2,16 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
+  ENQUIRY_PRODUCT_GROUPS,
   PROMOTION_GOALS,
   goalLabel,
+  isAdvertisingPackage,
+  isGuideSponsorshipPackage,
   packageLabel,
   socialPlusAvailability,
   type AdvertisingPackage,
 } from '@/lib/advertising';
+import { trackAdvertisingEnquirySuccess } from '@/lib/analytics';
 
 type EnquirySource = 'work' | 'contact';
 
@@ -16,30 +20,60 @@ type FormStatus = 'idle' | 'submitting' | 'success' | 'error';
 const INPUT_CLASS =
   'w-full rounded-2xl border border-[#251f18]/15 bg-white px-4 py-3 font-sans-main text-base text-[#251f18] placeholder:text-[#251f18]/35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#849bff]';
 
+const SELECT_CLASS = `${INPUT_CLASS} appearance-none bg-[length:1rem] bg-[right_1rem_center] bg-no-repeat pr-10`;
+
 export function AdvertisingEnquiryForm({
   source,
   initialPackage = 'unsure',
   initialSocialPlus = false,
   idPrefix,
   onSuccess,
+  onPackageChange,
 }: {
   source: EnquirySource;
   initialPackage?: AdvertisingPackage;
   initialSocialPlus?: boolean;
   idPrefix: string;
   onSuccess?: () => void;
+  onPackageChange?: (packageId: AdvertisingPackage) => void;
 }) {
   const [packageId, setPackageId] = useState<AdvertisingPackage>(initialPackage);
+  const [additionalInterests, setAdditionalInterests] = useState<AdvertisingPackage[]>([]);
   const [socialPlus, setSocialPlus] = useState(initialSocialPlus);
   const [status, setStatus] = useState<FormStatus>('idle');
   const [error, setError] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
   const socialPlusOffer = socialPlusAvailability(packageId);
+  const showGuideInterest = isGuideSponsorshipPackage(packageId);
 
   useEffect(() => {
     setPackageId(initialPackage);
     setSocialPlus(initialSocialPlus);
-  }, [initialPackage, initialSocialPlus]);
+    setAdditionalInterests((current) => current.filter((id) => id !== initialPackage));
+    onPackageChange?.(initialPackage);
+  }, [initialPackage, initialSocialPlus, onPackageChange]);
+
+  useEffect(() => {
+    if (socialPlusOffer !== 'addon' && socialPlus) {
+      setSocialPlus(false);
+    }
+  }, [socialPlusOffer, socialPlus]);
+
+  function selectPackage(next: AdvertisingPackage) {
+    setPackageId(next);
+    setAdditionalInterests((current) => current.filter((id) => id !== next));
+    onPackageChange?.(next);
+  }
+
+  function toggleAdditionalInterest(id: AdvertisingPackage, checked: boolean) {
+    setAdditionalInterests((current) => {
+      if (checked) {
+        if (id === packageId || current.includes(id)) return current;
+        return [...current, id];
+      }
+      return current.filter((item) => item !== id);
+    });
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,6 +93,8 @@ export function AdvertisingEnquiryForm({
           goal: data.get('goal'),
           packageId: data.get('packageId'),
           socialPlus: socialPlusOffer === 'addon' ? socialPlus : false,
+          additionalInterests,
+          guideInterest: showGuideInterest ? data.get('guideInterest') : '',
           details: data.get('details'),
           source,
           companyWebsite: data.get('companyWebsite'),
@@ -71,6 +107,12 @@ export function AdvertisingEnquiryForm({
         return;
       }
       setStatus('success');
+      trackAdvertisingEnquirySuccess({
+        product_id: packageId,
+        social_plus: socialPlusOffer === 'addon' ? socialPlus : false,
+        source,
+        additional_interests: additionalInterests.join(',') || undefined,
+      });
       form.reset();
       onSuccess?.();
     } catch {
@@ -101,6 +143,46 @@ export function AdvertisingEnquiryForm({
       <Field id={`${idPrefix}-business`} label="Business name" required>
         <input id={`${idPrefix}-business`} name="businessName" type="text" autoComplete="organization" required maxLength={120} className={INPUT_CLASS} />
       </Field>
+      <Field id={`${idPrefix}-package`} label="Advertising option" required>
+        <select
+          id={`${idPrefix}-package`}
+          name="packageId"
+          required
+          value={packageId}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (isAdvertisingPackage(value)) selectPackage(value);
+          }}
+          className={SELECT_CLASS}
+        >
+          {ENQUIRY_PRODUCT_GROUPS.map((group) => (
+            <optgroup key={group.id} label={group.label}>
+              {group.options.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.formLabel}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </Field>
+      {packageId === 'community-mailer' ? (
+        <p className="rounded-2xl border border-[#251f18]/10 bg-white px-4 py-3 font-sans-main text-sm leading-relaxed text-[#251f18]/75">
+          This enquiry registers interest in a future community mailer. It is not a confirmed advertising booking.
+        </p>
+      ) : null}
+      {showGuideInterest ? (
+        <Field id={`${idPrefix}-guide`} label="Which guide are you interested in?">
+          <input
+            id={`${idPrefix}-guide`}
+            name="guideInterest"
+            type="text"
+            maxLength={200}
+            placeholder="Optional. e.g. Markets Guide, Gig Guide, school holidays"
+            className={INPUT_CLASS}
+          />
+        </Field>
+      ) : null}
       <fieldset className="space-y-3">
         <legend className="font-sans-main text-sm font-bold text-[#251f18]">
           What would you like to promote? <span className="text-[#849bff]">Required</span>
@@ -114,12 +196,16 @@ export function AdvertisingEnquiryForm({
           ))}
         </div>
       </fieldset>
-      <input type="hidden" name="packageId" value={packageId} />
       <SocialPlusField
         offer={socialPlusOffer}
         packageId={packageId}
         checked={socialPlus}
         onChange={setSocialPlus}
+      />
+      <AdditionalInterestsField
+        packageId={packageId}
+        selected={additionalInterests}
+        onToggle={toggleAdditionalInterest}
       />
       <Field id={`${idPrefix}-details`} label="Additional details">
         <textarea
@@ -170,9 +256,15 @@ export function AdvertisingEnquiryModal({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
+  const [activePackage, setActivePackage] = useState<AdvertisingPackage>(packageId);
 
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!open) return;
+    setActivePackage(packageId);
+  }, [open, packageId]);
 
   useEffect(() => {
     if (!open) return;
@@ -209,7 +301,7 @@ export function AdvertisingEnquiryModal({
           <div>
             <p className="font-mono-main text-[10px] uppercase tracking-[0.25em] text-[#849bff]">Advertising enquiry</p>
             <h2 id={titleId} className="mt-2 font-sans-main text-3xl font-black tracking-tight">
-              {packageId === 'unsure' ? 'Enquire about advertising' : packageLabel(packageId)}
+              {activePackage === 'unsure' ? 'Enquire about advertising' : packageLabel(activePackage)}
             </h2>
           </div>
           <button
@@ -225,9 +317,67 @@ export function AdvertisingEnquiryModal({
           initialPackage={packageId}
           initialSocialPlus={initialSocialPlus}
           idPrefix={`modal-${source}`}
+          onPackageChange={setActivePackage}
         />
       </div>
     </div>
+  );
+}
+
+function AdditionalInterestsField({
+  packageId,
+  selected,
+  onToggle,
+}: {
+  packageId: AdvertisingPackage;
+  selected: AdvertisingPackage[];
+  onToggle: (id: AdvertisingPackage, checked: boolean) => void;
+}) {
+  const selectedCount = selected.length;
+  return (
+    <details className="rounded-2xl border border-[#251f18]/10 bg-white px-4 py-3">
+      <summary className="cursor-pointer list-none font-sans-main text-sm font-bold text-[#251f18] marker:content-none [&::-webkit-details-marker]:hidden">
+        Also interested in other options
+        <span className="ml-2 font-normal text-[#251f18]/45">Optional</span>
+        {selectedCount > 0 ? (
+          <span className="ml-2 font-normal text-[#849bff]">
+            {selectedCount} selected
+          </span>
+        ) : null}
+      </summary>
+      <div className="mt-3 space-y-3 border-t border-[#251f18]/08 pt-3">
+        <p className="font-sans-main text-sm leading-relaxed text-[#251f18]/60">
+          Keep one primary advertising option above. Tick anything else you would like us to consider for a combined campaign.
+        </p>
+        <div className="grid max-h-64 gap-3 overflow-y-auto pr-1">
+          {ENQUIRY_PRODUCT_GROUPS.map((group) => {
+            const options = group.options.filter((option) => option.id !== packageId);
+            if (options.length === 0) return null;
+            return (
+              <div key={group.id} className="space-y-2">
+                <p className="font-mono-main text-[10px] uppercase tracking-[0.2em] text-[#849bff]">{group.label}</p>
+                <div className="grid gap-2">
+                  {options.map((option) => (
+                    <label
+                      key={option.id}
+                      className="flex items-start gap-3 rounded-2xl border border-[#251f18]/10 bg-[#faf9f6] px-3 py-2.5 font-sans-main text-sm text-[#251f18] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#849bff]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(option.id)}
+                        onChange={(event) => onToggle(option.id, event.target.checked)}
+                        className="mt-0.5 h-4 w-4 accent-[#251f18]"
+                      />
+                      <span>{option.formLabel}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </details>
   );
 }
 
@@ -258,7 +408,11 @@ function SocialPlusField({
           </label>
           {packageId === 'unsure' ? (
             <p className="font-sans-main text-sm leading-relaxed text-[#251f18]/60">
-              Social+ can be added to a Newsletter Feature, a Sponsored Article, or an ongoing arrangement we agree. It does not select a package.
+              Social+ can be added to a Newsletter Feature, a Sponsored Article, the Launch Package, or an ongoing arrangement we agree. It does not select a package.
+            </p>
+          ) : packageId === 'launch-package' ? (
+            <p className="font-sans-main text-sm leading-relaxed text-[#251f18]/60">
+              Launch Package with Social+ is $750. Instagram feed promotion is not included in the base $600 package.
             </p>
           ) : null}
         </div>
@@ -266,13 +420,13 @@ function SocialPlusField({
     case 'included':
       return (
         <p className="rounded-2xl border border-[#251f18]/10 bg-white px-4 py-3 font-sans-main text-sm leading-relaxed text-[#251f18]/75">
-          One Instagram feed post is included in the Launch Package.
+          Instagram promotion is included with this option.
         </p>
       );
     case 'bespoke':
       return (
         <p className="rounded-2xl border border-[#251f18]/10 bg-white px-4 py-3 font-sans-main text-sm leading-relaxed text-[#251f18]/75">
-          Instagram for a longer or custom partnership is priced individually, not as Social+.
+          Instagram for this option is priced individually, not as Social+.
         </p>
       );
     default: {

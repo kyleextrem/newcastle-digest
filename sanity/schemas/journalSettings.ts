@@ -135,14 +135,15 @@ export const journalSettings = defineType({
       name: 'commercialCtaLabel',
       title: 'Commercial CTA label',
       type: 'string',
-      initialValue: 'Explore advertising opportunities',
+      initialValue: 'Explore guide sponsorships',
     }),
     defineField({
       name: 'commercialCtaHref',
       title: 'Commercial CTA link',
       type: 'string',
-      initialValue: '/work#advertising',
-      description: 'Defaults to /work#advertising. Falls back to /work if left blank.',
+      initialValue: '/work?product=guide-sponsorship#guide-sponsorships',
+      description:
+        'Defaults to Guide Sponsorship on /work. Falls back to /work if left blank.',
     }),
   ],
   preview: {

@@ -389,15 +389,15 @@ function fallbackCta(section: 'journal' | 'getaways'): CommercialCta {
       heading: 'Give Newcastle locals somewhere to escape to.',
       copy: 'Own an accommodation property, tourism business or experience worth travelling for? Introduce it to the Newcastle Digest community through Getaways.',
       label: 'Partner with Getaways',
-      href: '/work#partnerships',
+      href: '/work?product=getaways#getaways-advertising',
     }
   }
 
   return {
     heading: 'Connect with Newcastle locals',
     copy: 'Partner with Newcastle Digest through sponsored features, local guide sponsorships and editorial campaigns.',
-    label: 'Explore advertising opportunities',
-    href: '/work#advertising',
+    label: 'Explore guide sponsorships',
+    href: '/work?product=guide-sponsorship#guide-sponsorships',
   }
 }
 

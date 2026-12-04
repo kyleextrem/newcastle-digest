@@ -40,6 +40,8 @@ const validEnquiry = {
   goal: 'opening' as const,
   packageId: 'newsletter-feature' as const,
   socialPlus: false,
+  additionalInterests: [] as Array<import('./advertising').AdvertisingPackage>,
+  guideInterest: '',
   details: 'Opening on Beaumont Street.',
   source: 'work' as const,
 };
@@ -87,11 +89,35 @@ describe('advertising enquiry validation', () => {
     }
   });
 
-  it('keeps Social+ off quarterly and custom partnerships', () => {
-    for (const packageId of ['partnership', 'campaigns'] as const) {
+  it('keeps Social+ off quarterly, custom and specialist partnerships', () => {
+    for (const packageId of [
+      'partnership',
+      'campaigns',
+      'guide-sponsorship',
+      'getaways',
+      'getaways-partnership',
+      'experiences-collaboration',
+      'community-mailer',
+    ] as const) {
       const result = advertising.validateAdvertisingEnquiry({ ...validEnquiry, packageId, socialPlus: true });
       assert.equal(result.ok, false);
     }
+  });
+
+  it('resolves product query parameters for specialised opportunities', () => {
+    assert.equal(advertising.resolveProductQuery('guide-sponsorship'), 'guide-sponsorship');
+    assert.equal(advertising.resolveProductQuery('getaways'), 'getaways');
+    assert.equal(advertising.resolveProductQuery('experiences'), 'experiences-collaboration');
+    assert.equal(advertising.resolveProductQuery('community-mailer'), 'community-mailer');
+    assert.equal(advertising.resolveProductQuery('not-a-product'), null);
+  });
+
+  it('keeps Launch Package Instagram feed promotion as Social+ rather than included', () => {
+    assert.equal(advertising.socialPlusAvailability('launch-package'), 'addon');
+    assert.equal(
+      advertising.LAUNCH_PACKAGE_POINTS.some((point) => /instagram/i.test(point)),
+      false,
+    );
   });
 
   it('keeps the advertising option chosen with the enquiry', () => {
@@ -101,9 +127,18 @@ describe('advertising enquiry validation', () => {
       ['launch-package', 'Launch Package'],
       ['category-sponsorship', 'Category Sponsorship'],
       ['monthly-partner', 'Monthly Partner'],
+      ['guide-sponsorship', 'Guide Sponsorship'],
+      ['guide-partner', 'Guide Partner'],
+      ['seasonal-campaign-partner', 'Seasonal Campaign Partner'],
+      ['annual-guide-partner', 'Annual Guide Partner'],
+      ['getaways', 'Getaways Founding Partner'],
+      ['getaways-partnership', 'Custom Tourism or Destination Partnership'],
+      ['experiences-collaboration', 'Experience Collaboration'],
+      ['experience-sponsorship', 'Experience or Event Sponsorship'],
+      ['community-mailer', 'Community Mailer Interest'],
       ['ongoing', 'Ongoing Advertising'],
-      ['campaigns', 'Campaigns & Partnerships'],
-      ['partnership', 'Long-term partnership'],
+      ['campaigns', 'Custom Campaign'],
+      ['partnership', 'Longer-term Partnership'],
       ['unsure', 'Not sure yet'],
     ] as const;
     for (const [packageId, label] of packages) {
@@ -114,6 +149,55 @@ describe('advertising enquiry validation', () => {
         assert.equal(advertising.packageLabel(result.enquiry.packageId), label);
       }
     }
+  });
+
+  it('exposes every public advertising option in the enquiry selector groups', () => {
+    const ids = advertising.ENQUIRY_PRODUCT_GROUPS.flatMap((group) => group.options.map((option) => option.id));
+    assert.deepEqual(ids, [
+      'newsletter-feature',
+      'sponsored-article',
+      'launch-package',
+      'category-sponsorship',
+      'monthly-partner',
+      'partnership',
+      'guide-partner',
+      'seasonal-campaign-partner',
+      'annual-guide-partner',
+      'guide-sponsorship',
+      'getaways',
+      'getaways-partnership',
+      'experiences-collaboration',
+      'experience-sponsorship',
+      'community-mailer',
+      'campaigns',
+      'unsure',
+    ]);
+  });
+
+  it('captures additional interests and guide interest with the enquiry', () => {
+    const result = advertising.validateAdvertisingEnquiry({
+      ...validEnquiry,
+      packageId: 'guide-partner',
+      additionalInterests: ['getaways', 'campaigns'],
+      guideInterest: 'Newcastle Markets Guide',
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.deepEqual(result.enquiry.additionalInterests, ['getaways', 'campaigns']);
+      assert.equal(result.enquiry.guideInterest, 'Newcastle Markets Guide');
+      assert.equal(
+        advertising.formatAdditionalInterests(result.enquiry.additionalInterests),
+        'Getaways Founding Partner; Custom Campaign',
+      );
+    }
+  });
+
+  it('rejects additional interests that repeat the primary advertising option', () => {
+    const result = advertising.validateAdvertisingEnquiry({
+      ...validEnquiry,
+      additionalInterests: ['newsletter-feature'],
+    });
+    assert.equal(result.ok, false);
   });
 });
 
@@ -215,6 +299,22 @@ describe('internal notification', () => {
     assert.equal(email.subject, 'New advertising enquiry: Harbour Cafe — Newsletter Feature');
     assert.match(email.text, /Advertising: Newsletter Feature/);
     assert.match(email.text, /Social\+: Requested \(\+\$150\)/);
+    assert.match(email.text, /Additional interests: None/);
+  });
+
+  it('includes additional interests and guide interest in the operator notification', () => {
+    const email = enquiry.internalNotificationEmail(
+      {
+        ...validEnquiry,
+        packageId: 'guide-partner',
+        additionalInterests: ['getaways'],
+        guideInterest: 'Gig Guide',
+      },
+      null,
+    );
+    assert.match(email.text, /Advertising: Guide Partner/);
+    assert.match(email.text, /Additional interests: Getaways Founding Partner/);
+    assert.match(email.text, /Guide interest: Gig Guide/);
   });
 });
 

@@ -8,18 +8,18 @@ const WORK_OG_IMAGE_URL =
 
 export const metadata: Metadata = {
   title: {
-    absolute: 'Reach more people in Newcastle | Newcastle Digest',
+    absolute: 'Advertise in Newcastle | Newcastle Digest',
   },
   description:
-    'Put your business in front of locals who read Newcastle Digest every week. Newsletter features, sponsored articles and ongoing advertising.',
+    'Reach Newcastle locals through newsletter advertising, sponsored articles, guide sponsorships, tourism campaigns and local experiences with Newcastle Digest.',
   alternates: {
     canonical: '/work',
   },
   openGraph: {
     ...OPEN_GRAPH_WEBSITE,
-    title: 'Reach more people in Newcastle | Newcastle Digest',
+    title: 'Advertise in Newcastle | Newcastle Digest',
     description:
-      'Put your business in front of locals who read Newcastle Digest every week. Newsletter features, sponsored articles and ongoing advertising.',
+      'Reach Newcastle locals through newsletter advertising, sponsored articles, guide sponsorships, tourism campaigns and local experiences with Newcastle Digest.',
     url: WORK_URL,
     images: [{ url: WORK_OG_IMAGE_URL }],
   },
@@ -28,6 +28,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function Page() {
-  return <WorkWithUs />;
+export default async function Page({
+  searchParams,
+}: {
+  searchParams?: Promise<{ product?: string | string[] }>;
+}) {
+  const params = searchParams ? await searchParams : undefined;
+  const raw = params?.product;
+  const initialProduct = Array.isArray(raw) ? raw[0] : raw;
+
+  return <WorkWithUs initialProduct={initialProduct} />;
 }

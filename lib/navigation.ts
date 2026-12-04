@@ -12,7 +12,7 @@ export const NAV_LINKS: NavLink[] = [
   { name: 'Shop', href: '/shop' },
   { name: 'Events', href: '/events' },
   { name: 'Journal', href: '/journal' },
-  { name: 'Work With Us', href: '/work' },
+  { name: 'Advertise', href: '/work' },
   { name: 'Jobs', href: '/jobs' },
   { name: 'Contact', href: '/contact' },
 ];

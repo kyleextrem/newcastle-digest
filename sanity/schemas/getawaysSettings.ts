@@ -76,8 +76,9 @@ export const getawaysSettings = defineType({
       name: 'commercialCtaHref',
       title: 'Partnership CTA link',
       type: 'string',
-      initialValue: '/work#partnerships',
-      description: 'Defaults to /work#partnerships. Falls back to /work if left blank.',
+      initialValue: '/work?product=getaways#getaways-advertising',
+      description:
+        'Defaults to Getaways advertising on /work. Falls back to /work if left blank.',
     }),
   ],
   preview: {
