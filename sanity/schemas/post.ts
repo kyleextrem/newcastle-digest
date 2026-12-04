@@ -96,6 +96,17 @@ export const post = defineType({
         }),
     }),
     defineField({
+      name: 'categories',
+      title: 'Legacy categories',
+      type: 'array',
+      group: 'editorial',
+      of: [{ type: 'reference', to: [{ type: 'category' }] }],
+      description:
+        'Deprecated multi-category field retained so existing documents stay valid. Use the single Category field for new editorial work. Do not edit this list.',
+      readOnly: true,
+      hidden: ({ value }) => !value || (Array.isArray(value) && value.length === 0),
+    }),
+    defineField({
       name: 'destination',
       title: 'Destination',
       type: 'reference',
