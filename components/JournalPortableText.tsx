@@ -3,17 +3,24 @@
 import Image from 'next/image'
 import { PortableText, type PortableTextComponents } from '@portabletext/react'
 import type { TypedObject } from '@portabletext/types'
+import { headingAnchorId } from '@/components/editorial/ArticleTableOfContents'
 import { urlFor } from '@/lib/sanity'
 
 const components: PortableTextComponents = {
   block: {
-    h2: ({ children }) => (
-      <h2 className="mt-12 mb-4 font-sans-main text-3xl font-black uppercase tracking-tighter text-[#251f18] md:text-4xl">
+    h2: ({ children, value }) => (
+      <h2
+        id={value ? headingAnchorId(value) : undefined}
+        className="mt-12 mb-4 scroll-mt-28 font-sans-main text-3xl font-black uppercase tracking-tighter text-[#251f18] md:text-4xl"
+      >
         {children}
       </h2>
     ),
-    h3: ({ children }) => (
-      <h3 className="mt-10 mb-3 font-sans-main text-2xl font-black uppercase tracking-tighter text-[#251f18] md:text-3xl">
+    h3: ({ children, value }) => (
+      <h3
+        id={value ? headingAnchorId(value) : undefined}
+        className="mt-10 mb-3 scroll-mt-28 font-sans-main text-2xl font-black uppercase tracking-tighter text-[#251f18] md:text-3xl"
+      >
         {children}
       </h3>
     ),
@@ -67,7 +74,7 @@ const components: PortableTextComponents = {
       const src = urlFor(value).width(1200).url()
       return (
         <figure className="my-10">
-          <div className="relative aspect-video w-full overflow-hidden rounded-[24px]">
+          <div className="relative aspect-video w-full overflow-hidden bg-[#f5f4f0]">
             <Image
               src={src}
               alt={value.alt || ''}
@@ -94,7 +101,7 @@ const components: PortableTextComponents = {
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
             src={`https://www.google.com/maps?q=${encodedQuery}&output=embed`}
-            className="h-64 w-full rounded-[24px] border-0 md:h-80"
+            className="h-64 w-full border-0 md:h-80"
             allowFullScreen
           />
         </figure>

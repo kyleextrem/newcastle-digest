@@ -1,20 +1,38 @@
 import { defineArrayMember, defineField, defineType } from 'sanity'
+import {
+  CONTENT_KIND_OPTIONS,
+  REGION_OPTIONS,
+  SECTION_OPTIONS,
+  TRIP_TYPE_OPTIONS,
+  VISIT_STATUS_OPTIONS,
+} from '../../lib/editorial-enums'
+
+const isGetaways = (document?: Record<string, unknown> | null) => document?.section === 'getaways'
+const isJournal = (document?: Record<string, unknown> | null) => !isGetaways(document)
 
 export const post = defineType({
   name: 'post',
   title: 'Post',
   type: 'document',
+  groups: [
+    { name: 'editorial', title: 'Editorial', default: true },
+    { name: 'travel', title: 'Travel' },
+    { name: 'commercial', title: 'Commercial' },
+    { name: 'seo', title: 'SEO' },
+  ],
   fields: [
     defineField({
       name: 'title',
       title: 'Title',
       type: 'string',
+      group: 'editorial',
       validation: (Rule) => Rule.required(),
     }),
     defineField({
       name: 'slug',
       title: 'Slug',
       type: 'slug',
+      group: 'editorial',
       options: { source: 'title', maxLength: 96 },
       validation: (Rule) => Rule.required(),
     }),
@@ -22,13 +40,11 @@ export const post = defineType({
       name: 'section',
       title: 'Section',
       type: 'string',
+      group: 'editorial',
       description: 'Journal is the default. Leave this blank on existing Newcastle Digest stories. Choose Getaways for travel stories.',
       initialValue: 'journal',
       options: {
-        list: [
-          { title: 'Journal', value: 'journal' },
-          { title: 'Getaways', value: 'getaways' },
-        ],
+        list: [...SECTION_OPTIONS],
         layout: 'radio',
       },
       validation: (Rule) =>
@@ -39,24 +55,39 @@ export const post = defineType({
         }),
     }),
     defineField({
+      name: 'contentKind',
+      title: 'Content classification',
+      type: 'string',
+      group: 'editorial',
+      description: 'Works alongside category. Guides keep evergreen update dates; sponsored features keep a permanent disclosure.',
+      initialValue: 'editorial',
+      options: {
+        list: [...CONTENT_KIND_OPTIONS],
+        layout: 'radio',
+      },
+    }),
+    defineField({
       name: 'publishedAt',
       title: 'Published At',
       type: 'datetime',
+      group: 'editorial',
       validation: (Rule) => Rule.required(),
     }),
     defineField({
       name: 'updatedAt',
-      title: 'Updated At',
+      title: 'Last substantive update',
       type: 'datetime',
-      description: 'Optional. Shown on the article when you want to mark a revision.',
-      hidden: ({ document }) => document?.section !== 'getaways',
+      group: 'editorial',
+      description:
+        'Editorial update date for the website and sitemap. Set whenever a guide or getaway is meaningfully revised. Prefer this over changing publishedAt. Sitemap lastmod uses coalesce(updatedAt, _updatedAt, publishedAt).',
     }),
     defineField({
       name: 'category',
       title: 'Category',
       type: 'reference',
+      group: 'editorial',
       to: [{ type: 'category' }],
-      hidden: ({ document }) => document?.section === 'getaways',
+      hidden: ({ document }) => isGetaways(document),
       validation: (Rule) =>
         Rule.custom((value, context) => {
           const section = (context.document as { section?: string } | undefined)?.section
@@ -68,41 +99,140 @@ export const post = defineType({
       name: 'destination',
       title: 'Destination',
       type: 'reference',
+      group: 'travel',
       to: [{ type: 'destination' }],
       description: 'Where this getaway goes. Create a destination only when a story needs it.',
-      hidden: ({ document }) => document?.section !== 'getaways',
+      hidden: ({ document }) => isJournal(document),
     }),
     defineField({
       name: 'tripType',
       title: 'Trip type',
       type: 'string',
-      description: 'Optional. Describes the kind of trip.',
-      hidden: ({ document }) => document?.section !== 'getaways',
+      group: 'travel',
+      description:
+        'Optional. Canonical weekend value is weekend-escapes (not weekend-trips). Legacy weekend-trips values still render on the site.',
+      hidden: ({ document }) => isJournal(document),
       options: {
-        list: [
-          { title: 'Weekend trips', value: 'weekend-trips' },
-          { title: 'Hotels', value: 'hotels' },
-          { title: 'Food & drink', value: 'food-drink' },
-          { title: 'Road trips', value: 'road-trips' },
-          { title: 'Things to do', value: 'things-to-do' },
-          { title: 'Itineraries', value: 'itineraries' },
-          { title: 'Couples', value: 'couples' },
-          { title: 'Family', value: 'family' },
-          { title: 'Luxury', value: 'luxury' },
-          { title: 'Budget', value: 'budget' },
-        ],
+        list: [...TRIP_TYPE_OPTIONS],
       },
+    }),
+    defineField({
+      name: 'travel',
+      title: 'Travel summary',
+      type: 'object',
+      group: 'travel',
+      description: 'Optional. Only fill fields that are meaningful for this article. Leave blank on broad multi-destination guides.',
+      hidden: ({ document }) => isJournal(document),
+      fields: [
+        defineField({
+          name: 'destinationName',
+          title: 'Destination name',
+          type: 'string',
+          description: 'Optional override when the linked destination title is not enough.',
+        }),
+        defineField({
+          name: 'region',
+          title: 'Region',
+          type: 'string',
+          options: {
+            list: [...REGION_OPTIONS],
+          },
+        }),
+        defineField({
+          name: 'driveTimeFromNewcastle',
+          title: 'Approximate drive from Newcastle',
+          type: 'string',
+          description: 'Example: Approximately one hour. Only use verified times.',
+        }),
+        defineField({
+          name: 'recommendedDuration',
+          title: 'Recommended duration',
+          type: 'string',
+          description: 'Example: Two nights',
+        }),
+        defineField({
+          name: 'suitableFor',
+          title: 'Suitable for',
+          type: 'string',
+          description: 'Example: Couples and food lovers',
+        }),
+        defineField({
+          name: 'indicativeBudget',
+          title: 'Indicative accommodation budget',
+          type: 'string',
+        }),
+        defineField({
+          name: 'priceVerifiedAt',
+          title: 'Price verified on',
+          type: 'date',
+        }),
+        defineField({
+          name: 'officialWebsite',
+          title: 'Official website',
+          type: 'url',
+          validation: (Rule) =>
+            Rule.uri({
+              allowRelative: false,
+              scheme: ['http', 'https'],
+            }),
+        }),
+        defineField({
+          name: 'bookingUrl',
+          title: 'Booking or referral URL',
+          type: 'url',
+          validation: (Rule) =>
+            Rule.uri({
+              allowRelative: false,
+              scheme: ['http', 'https'],
+            }),
+        }),
+        defineField({
+          name: 'bookingLabel',
+          title: 'Booking link label',
+          type: 'string',
+          description: 'Example: Explore the accommodation',
+        }),
+        defineField({
+          name: 'commercialReferral',
+          title: 'Commercial referral',
+          type: 'boolean',
+          initialValue: false,
+          description: 'Turn on when the booking or website link is part of a paid or affiliate relationship.',
+        }),
+      ],
+    }),
+    defineField({
+      name: 'visitStatus',
+      title: 'Visit or experience status',
+      type: 'string',
+      group: 'travel',
+      hidden: ({ document }) => isJournal(document),
+      options: {
+        list: [...VISIT_STATUS_OPTIONS],
+      },
+      description: 'Maintains editorial credibility. Do not imply a personal visit when there was not one.',
+    }),
+    defineField({
+      name: 'visitDisclosure',
+      title: 'Visit disclosure',
+      type: 'text',
+      rows: 2,
+      group: 'travel',
+      hidden: ({ document }) => isJournal(document),
+      description: 'Optional custom disclosure. Shown near the travel summary when provided.',
     }),
     defineField({
       name: 'author',
       title: 'Author',
       type: 'reference',
+      group: 'editorial',
       to: [{ type: 'author' }],
     }),
     defineField({
       name: 'coverImage',
       title: 'Cover Image',
       type: 'image',
+      group: 'editorial',
       options: { hotspot: true },
       fields: [
         defineField({
@@ -116,13 +246,46 @@ export const post = defineType({
       name: 'excerpt',
       title: 'Excerpt',
       type: 'text',
+      group: 'editorial',
       rows: 3,
       validation: (Rule) => Rule.required().max(200),
+    }),
+    defineField({
+      name: 'standfirst',
+      title: 'Standfirst',
+      type: 'text',
+      group: 'editorial',
+      rows: 3,
+      description: 'Optional editorial introduction shown under the title. Falls back to the excerpt when empty.',
+    }),
+    defineField({
+      name: 'isEvergreenGuide',
+      title: 'Evergreen guide',
+      type: 'boolean',
+      group: 'editorial',
+      initialValue: false,
+      description: 'Marks a guide that should stay prominent regardless of publication date.',
+      hidden: ({ document }) => isGetaways(document),
+    }),
+    defineField({
+      name: 'relatedPosts',
+      title: 'Related articles',
+      type: 'array',
+      group: 'editorial',
+      of: [
+        defineArrayMember({
+          type: 'reference',
+          to: [{ type: 'post' }],
+        }),
+      ],
+      validation: (Rule) => Rule.max(6),
+      description: 'Manual related content. Falls back to category or destination matches when empty.',
     }),
     defineField({
       name: 'body',
       title: 'Body',
       type: 'array',
+      group: 'editorial',
       of: [
         defineArrayMember({
           type: 'block',
@@ -215,14 +378,34 @@ export const post = defineType({
       validation: (Rule) => Rule.required(),
     }),
     defineField({
+      name: 'isPaidContent',
+      title: 'Published as paid content',
+      type: 'boolean',
+      group: 'commercial',
+      initialValue: false,
+      description:
+        'Permanent disclosure for articles originally published as a paid feature. Remains after any campaign expires. Do not use for independently written sponsored guides.',
+    }),
+    defineField({
+      name: 'paidContentLabel',
+      title: 'Paid content label',
+      type: 'string',
+      group: 'commercial',
+      initialValue: 'Sponsored',
+      hidden: ({ document }) => !document?.isPaidContent,
+      description: 'Shown near the title. Example: Sponsored, Paid partnership.',
+    }),
+    defineField({
       name: 'seoTitle',
       title: 'SEO Title',
       type: 'string',
+      group: 'seo',
     }),
     defineField({
       name: 'seoDescription',
       title: 'SEO Description',
       type: 'string',
+      group: 'seo',
     }),
   ],
   orderings: [
@@ -231,6 +414,11 @@ export const post = defineType({
       name: 'publishedAtDesc',
       by: [{ field: 'publishedAt', direction: 'desc' }],
     },
+    {
+      title: 'Updated Date, New',
+      name: 'updatedAtDesc',
+      by: [{ field: 'updatedAt', direction: 'desc' }],
+    },
   ],
   preview: {
     select: {
@@ -238,13 +426,22 @@ export const post = defineType({
       author: 'author.name',
       media: 'coverImage',
       section: 'section',
+      contentKind: 'contentKind',
     },
-    prepare({ title, author, media, section }) {
+    prepare({ title, author, media, section, contentKind }) {
       const sectionLabel = section === 'getaways' ? 'Getaways' : 'Journal'
+      const kindLabel =
+        contentKind === 'guide'
+          ? 'Guide'
+          : contentKind === 'review'
+            ? 'Review'
+            : contentKind === 'sponsored-feature'
+              ? 'Sponsored'
+              : null
       const byline = author ? `by ${author}` : ''
       return {
         title,
-        subtitle: [sectionLabel, byline].filter(Boolean).join(' · '),
+        subtitle: [sectionLabel, kindLabel, byline].filter(Boolean).join(' · '),
         media,
       }
     },

@@ -2,20 +2,31 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ArticleShare } from '@/components/editorial/ArticleShare'
+import {
+  ArticleTableOfContents,
+  extractArticleHeadings,
+} from '@/components/editorial/ArticleTableOfContents'
+import {
+  PaidContentDisclosure,
+  SponsorshipPlacement,
+} from '@/components/editorial/SponsorshipPlacement'
 import { EditorialLink, EditorialLinks } from '@/components/EditorialLinks'
 import { JournalCard } from '@/components/JournalCard'
 import { JournalPortableText } from '@/components/JournalPortableText'
 import { NewsletterSubscribeCta } from '@/components/NewsletterSubscribeCta'
+import { formatEditorialDate, showUpdatedDate } from '@/lib/editorial-dates'
 import {
   getPostBySlug,
   getPostSlugs,
   getRelatedPosts,
+  resolveRelatedArticles,
   urlFor,
 } from '@/lib/sanity'
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/site'
 import { articleJsonLd, breadcrumbJsonLd } from '@/lib/structured-data'
 
-export const revalidate = 3600
+export const revalidate = 60
 
 export async function generateStaticParams() {
   const slugs = await getPostSlugs()
@@ -40,6 +51,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const ogImage = post.coverImage
     ? urlFor(post.coverImage).width(1200).height(630).fit('crop').url()
     : DEFAULT_OG_IMAGE
+  const modified = post.updatedAt || post._updatedAt
 
   return {
     title,
@@ -55,9 +67,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       siteName: SITE_NAME,
       url: canonical,
       publishedTime: post.publishedAt,
-      ...(post._updatedAt || post.updatedAt
-        ? { modifiedTime: post._updatedAt || post.updatedAt }
-        : {}),
+      ...(modified ? { modifiedTime: modified } : {}),
       images: [{ url: ogImage }],
     },
     twitter: {
@@ -68,12 +78,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 }
 
-function formatDate(date: string) {
-  return new Date(date).toLocaleDateString('en-AU', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+function relatedHeading(post: { contentKind?: string | null; category?: { slug?: string; title?: string } }) {
+  if (post.contentKind === 'guide' || post.category?.slug === 'guides') return 'More Newcastle guides'
+  if (post.category?.slug === 'food-drink') return 'More food and drink'
+  return 'Keep exploring Newcastle'
 }
 
 export default async function JournalArticlePage({ params }: PageProps) {
@@ -84,17 +92,26 @@ export default async function JournalArticlePage({ params }: PageProps) {
     notFound()
   }
 
-  const related = await getRelatedPosts(slug, post.category?.slug)
+  const relatedFallback = await getRelatedPosts(slug, post.category?.slug)
+  const related = resolveRelatedArticles({
+    current: post,
+    manual: post.relatedPosts,
+    fallback: relatedFallback,
+  })
   const coverUrl = post.coverImage
     ? urlFor(post.coverImage).width(1600).height(900).fit('crop').url()
     : null
   const canonicalUrl = `${SITE_URL}/journal/${slug}`
   const showPlanYourWeek = slug !== 'newcastle-gig-guide' && slug !== 'newcastle-markets-guide'
+  const isGuide =
+    post.contentKind === 'guide' || post.isEvergreenGuide || post.category?.slug === 'guides'
+  const headings = extractArticleHeadings(post.body)
+  const updated = showUpdatedDate(post.publishedAt, post.updatedAt)
   const articleSchema = articleJsonLd({
     headline: post.title,
     description: post.seoDescription || post.excerpt,
     datePublished: post.publishedAt,
-    dateModified: post._updatedAt || post.updatedAt,
+    dateModified: post.updatedAt || post._updatedAt,
     image: coverUrl || undefined,
     authorName: post.author?.name,
     canonicalUrl,
@@ -138,6 +155,11 @@ export default async function JournalArticlePage({ params }: PageProps) {
           </Link>
         </div>
         <div className="container mx-auto max-w-3xl text-center">
+          {post.isPaidContent ? (
+            <div className="mb-4 flex justify-center">
+              <PaidContentDisclosure label={post.paidContentLabel} />
+            </div>
+          ) : null}
           {post.category?.title && (
             <p className="mb-4 font-mono-main text-[10px] uppercase tracking-[0.25em] text-[#849bff]">
               {post.category.title}
@@ -148,13 +170,36 @@ export default async function JournalArticlePage({ params }: PageProps) {
             {post.title}
           </h1>
 
+          {(post.standfirst || post.excerpt) && isGuide ? (
+            <p className="mx-auto mt-6 max-w-2xl font-sans-main text-lg leading-relaxed text-[#251f18]/65 md:text-xl">
+              {post.standfirst || post.excerpt}
+            </p>
+          ) : null}
+
           <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-mono-main text-[10px] uppercase tracking-widest text-[#251f18]/50">
             {post.publishedAt && (
-              <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+              <time dateTime={post.publishedAt}>{formatEditorialDate(post.publishedAt)}</time>
             )}
+            {updated && post.updatedAt ? (
+              <time dateTime={post.updatedAt}>Updated {formatEditorialDate(post.updatedAt)}</time>
+            ) : null}
             {post.author?.name && <span>{post.author.name}</span>}
           </div>
+
+          <div className="mt-6 flex justify-center">
+            <ArticleShare url={canonicalUrl} title={post.title} articleId={post._id} />
+          </div>
         </div>
+
+        {post.activeSponsorship && !post.isPaidContent ? (
+          <SponsorshipPlacement
+            sponsorship={post.activeSponsorship}
+            articleId={post._id}
+            contentSection="journal"
+          />
+        ) : null}
+
+        {isGuide ? <ArticleTableOfContents headings={headings} /> : null}
 
         {post.body && Array.isArray(post.body) && (
           <div className="mt-12 md:mt-16">
@@ -190,7 +235,9 @@ export default async function JournalArticlePage({ params }: PageProps) {
           </EditorialLinks>
         ) : null}
 
-        {post.category?.slug === 'guides' ? (
+        {post.category?.slug === 'guides' &&
+        slug !== 'newcastle-gig-guide' &&
+        slug !== 'newcastle-markets-guide' ? (
           <EditorialLinks>
             More local stories and weekly guides live in the{' '}
             <EditorialLink href="/journal">Newcastle Digest Journal</EditorialLink>
@@ -227,7 +274,7 @@ export default async function JournalArticlePage({ params }: PageProps) {
         <section className="border-t border-[#251f18]/06 px-4 py-16 sm:px-6 md:px-8 md:py-24">
           <div className="container mx-auto max-w-6xl">
             <h2 className="mb-10 font-sans-main text-3xl font-black uppercase tracking-tighter text-[#251f18] md:mb-14 md:text-4xl">
-              More from The Journal
+              {relatedHeading(post)}
             </h2>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 md:gap-8">
               {related.map((item) => (

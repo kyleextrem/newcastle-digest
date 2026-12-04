@@ -2,33 +2,34 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ArticleShare } from '@/components/editorial/ArticleShare'
+import {
+  ArticleTableOfContents,
+  extractArticleHeadings,
+} from '@/components/editorial/ArticleTableOfContents'
+import {
+  PaidContentDisclosure,
+  SponsorshipPlacement,
+} from '@/components/editorial/SponsorshipPlacement'
+import { TravelSummary } from '@/components/editorial/TravelSummary'
 import { EditorialLink, EditorialLinks } from '@/components/EditorialLinks'
 import { JournalCard } from '@/components/JournalCard'
 import { JournalPortableText } from '@/components/JournalPortableText'
+import { NewsletterSubscribeCta } from '@/components/NewsletterSubscribeCta'
+import { formatEditorialDate, showUpdatedDate } from '@/lib/editorial-dates'
 import {
   getGetawayBySlug,
   getGetawaySlugs,
   getRecentPosts,
   getRelatedGetaways,
+  resolveRelatedArticles,
+  TRIP_TYPE_LABELS,
   urlFor,
 } from '@/lib/sanity'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
 import { articleJsonLd, breadcrumbJsonLd } from '@/lib/structured-data'
 
-export const revalidate = 3600
-
-const TRIP_TYPE_LABELS: Record<string, string> = {
-  'weekend-trips': 'Weekend trips',
-  hotels: 'Hotels',
-  'food-drink': 'Food & drink',
-  'road-trips': 'Road trips',
-  'things-to-do': 'Things to do',
-  itineraries: 'Itineraries',
-  couples: 'Couples',
-  family: 'Family',
-  luxury: 'Luxury',
-  budget: 'Budget',
-}
+export const revalidate = 60
 
 export async function generateStaticParams() {
   const slugs = await getGetawaySlugs()
@@ -37,20 +38,6 @@ export async function generateStaticParams() {
 
 type PageProps = {
   params: Promise<{ slug: string }>
-}
-
-function formatDate(date: string) {
-  return new Date(date).toLocaleDateString('en-AU', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
-function showUpdated(publishedAt?: string, updatedAt?: string) {
-  if (!updatedAt) return false
-  if (!publishedAt) return true
-  return formatDate(publishedAt) !== formatDate(updatedAt)
 }
 
 function tripTypeLabel(value?: string) {
@@ -72,6 +59,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const ogImage = post.coverImage
     ? urlFor(post.coverImage).width(1200).height(630).fit('crop').url()
     : undefined
+  const modified = post.updatedAt || post._updatedAt
 
   return {
     title,
@@ -85,7 +73,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       siteName: SITE_NAME,
       url: canonical,
       publishedTime: post.publishedAt,
-      ...(post.updatedAt ? { modifiedTime: post.updatedAt } : {}),
+      ...(modified ? { modifiedTime: modified } : {}),
       ...(ogImage ? { images: [{ url: ogImage }] } : {}),
     },
     twitter: {
@@ -104,23 +92,30 @@ export default async function GetawayArticlePage({ params }: PageProps) {
     notFound()
   }
 
-  const [relatedGetaways, relatedJournal] = await Promise.all([
+  const [relatedFallback, relatedJournal] = await Promise.all([
     getRelatedGetaways(slug, post.destination?.slug),
     getRecentPosts(),
   ])
+  const relatedGetaways = resolveRelatedArticles({
+    current: post,
+    manual: post.relatedPosts,
+    fallback: relatedFallback,
+  })
   const coverUrl = post.coverImage
     ? urlFor(post.coverImage).width(2000).height(1200).fit('crop').url()
     : null
   const canonicalUrl = `${SITE_URL}/getaways/${slug}`
   const description = post.seoDescription || post.excerpt
   const typeLabel = tripTypeLabel(post.tripType)
-  const updated = showUpdated(post.publishedAt, post.updatedAt)
+  const updated = showUpdatedDate(post.publishedAt, post.updatedAt)
+  const headings = extractArticleHeadings(post.body)
+  const standfirst = post.standfirst || post.excerpt
 
   const articleSchema = articleJsonLd({
     headline: post.title,
     description,
     datePublished: post.publishedAt,
-    dateModified: post._updatedAt || post.updatedAt,
+    dateModified: post.updatedAt || post._updatedAt,
     image: coverUrl || undefined,
     authorName: post.author?.name,
     canonicalUrl,
@@ -182,6 +177,11 @@ export default async function GetawayArticlePage({ params }: PageProps) {
         </div>
 
         <div className="container mx-auto max-w-3xl text-center">
+          {post.isPaidContent ? (
+            <div className="mb-4 flex justify-center">
+              <PaidContentDisclosure label={post.paidContentLabel} />
+            </div>
+          ) : null}
           {post.destination?.title ? (
             <p className="mb-4 font-mono-main text-[10px] uppercase tracking-[0.25em] text-[#849bff]">
               {post.destination.title}
@@ -192,23 +192,38 @@ export default async function GetawayArticlePage({ params }: PageProps) {
             {post.title}
           </h1>
 
-          {post.excerpt ? (
+          {standfirst ? (
             <p className="mx-auto mt-6 max-w-2xl font-sans-main text-lg leading-relaxed text-[#251f18]/65 md:text-xl">
-              {post.excerpt}
+              {standfirst}
             </p>
           ) : null}
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-mono-main text-[10px] uppercase tracking-widest text-[#251f18]/50">
             {post.publishedAt ? (
-              <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+              <time dateTime={post.publishedAt}>{formatEditorialDate(post.publishedAt)}</time>
             ) : null}
             {updated && post.updatedAt ? (
-              <time dateTime={post.updatedAt}>Updated {formatDate(post.updatedAt)}</time>
+              <time dateTime={post.updatedAt}>Updated {formatEditorialDate(post.updatedAt)}</time>
             ) : null}
             {post.author?.name ? <span>{post.author.name}</span> : null}
             {typeLabel ? <span>{typeLabel}</span> : null}
           </div>
+
+          <div className="mt-6 flex justify-center">
+            <ArticleShare url={canonicalUrl} title={post.title} articleId={post._id} />
+          </div>
         </div>
+
+        {post.activeSponsorship && !post.isPaidContent ? (
+          <SponsorshipPlacement
+            sponsorship={post.activeSponsorship}
+            articleId={post._id}
+            contentSection="getaways"
+          />
+        ) : null}
+
+        <TravelSummary post={post} />
+        <ArticleTableOfContents headings={headings} />
 
         {post.body && Array.isArray(post.body) ? (
           <div className="mt-12 md:mt-16">
@@ -222,6 +237,15 @@ export default async function GetawayArticlePage({ params }: PageProps) {
             <EditorialLink href="/getaways">Getaways</EditorialLink>. For what&apos;s on in
             Newcastle, read the <EditorialLink href="/journal">Journal</EditorialLink>.
           </EditorialLinks>
+        </div>
+
+        <div className="mx-auto mt-16 max-w-3xl md:mt-20">
+          <NewsletterSubscribeCta
+            location="getaways_article"
+            eyebrow="Newcastle Digest"
+            title="Want more places to go?"
+            description="Discover local events, places to visit and nearby escapes in the weekly email."
+          />
         </div>
       </div>
 

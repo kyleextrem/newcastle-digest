@@ -1,6 +1,19 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+function isLocalHost(request: NextRequest) {
+  const host = request.headers.get('host') || request.nextUrl.hostname;
+  const hostname = host.split(':')[0]?.toLowerCase();
+  return hostname === 'localhost' || hostname === '127.0.0.1';
+}
+
 export function middleware(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith('/dev/')) {
+    if (!isLocalHost(request)) {
+      return new NextResponse('Not Found', { status: 404 });
+    }
+    return NextResponse.next();
+  }
+
   if (request.nextUrl.pathname === '/shop/admin/sign-in') {
     return NextResponse.next();
   }
@@ -25,5 +38,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/shop/admin', '/shop/admin/:path*'],
+  matcher: ['/shop/admin', '/shop/admin/:path*', '/dev/:path*'],
 };
