@@ -9,6 +9,20 @@ import {
   VISIT_STATUS_LABELS,
 } from '@/lib/editorial-enums'
 import { isWithinEditorialWindow } from '@/lib/editorial-dates'
+import type { FlightDestinationView } from '@/lib/getaways-flights'
+import { resolveFlightDestinations } from '@/lib/getaways-flights'
+import {
+  asFinderEligibleJournalPost,
+  DEFAULT_LOCAL_DISCOVERY_SLUGS,
+  isEditorialGuideCurrent,
+  LOCAL_DISCOVERY_DEFAULT_COPY,
+  LOCAL_DISCOVERY_DEFAULT_HEADING,
+} from '@/lib/getaways-local-discovery'
+import {
+  DEFAULT_GETAWAYS_INTRO,
+  GETAWAYS_SEO_DESCRIPTION,
+  GETAWAYS_SEO_TITLE,
+} from '@/lib/getaways-seo'
 import {
   resolveActiveSponsorship,
   type ActiveSponsorship,
@@ -17,6 +31,7 @@ import {
 
 export type { ContentKind, VisitStatus }
 export { REGION_LABELS, TRIP_TYPE_LABELS, VISIT_STATUS_LABELS }
+export { DEFAULT_GETAWAYS_INTRO, GETAWAYS_SEO_DESCRIPTION, GETAWAYS_SEO_TITLE }
 
 export const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!
 export const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET || 'production'
@@ -71,15 +86,44 @@ export type GetawayDestination = {
   title: string
   slug: string
   description?: string
+  shortDescription?: string
+  region?: string
+  driveMinutes?: number
+  driveTimeLabel?: string
+  image?: SanityImage
+  transportModes?: Array<'local' | 'drive' | 'fly'>
+  departureAirport?: string
+  destinationAirportIata?: string
+  flightMinutes?: number
+  flightDurationLabel?: string
+  flightServiceType?: 'non-stop' | 'via-stop' | 'connecting'
+  viaAirportIata?: string
+  viaAirportName?: string
+  flightScope?: 'domestic' | 'international'
+  airlines?: string[]
+  seasonal?: boolean
+  seasonalNote?: string
+  routeStatus?: 'active' | 'upcoming' | 'suspended' | 'discontinued'
+  officialSourceUrl?: string
+  flightVerifiedAt?: string
+  featuredFlight?: boolean
+  officialWebsite?: string
+  bookingUrl?: string
+  bookingLabel?: string
+  commercialReferral?: boolean
 }
 
 export type TravelSummary = {
   destinationName?: string
   region?: string
   driveTimeFromNewcastle?: string
+  driveMinutes?: number
   recommendedDuration?: string
+  durationBucket?: 'day-trip' | 'weekend' | 'extended'
   suitableFor?: string
   indicativeBudget?: string
+  budgetRange?: 'under-200' | '200-400' | '400-plus'
+  petFriendly?: boolean
   priceVerifiedAt?: string
   officialWebsite?: string
   bookingUrl?: string
@@ -96,6 +140,8 @@ export type JournalPost = {
   publishedAt: string
   _updatedAt?: string
   updatedAt?: string
+  /** Hide from discovery surfaces after this date. Evergreen guides leave this empty. */
+  discoveryExpiresAt?: string
   excerpt: string
   standfirst?: string
   seoTitle?: string
@@ -151,9 +197,16 @@ export type JournalSettings = {
 
 export type GetawaysSettings = {
   introHeading?: string
+  heroHeadline?: string
   introCopy?: string
+  seoTitle?: string
+  seoDescription?: string
   leadFeatured?: JournalPost | null
   secondaryFeatured?: JournalPost[]
+  localDiscoveryHeading?: string
+  localDiscoveryCopy?: string
+  localDiscoveryArticles?: JournalPost[]
+  finderJournalArticles?: JournalPost[]
   commercialCtaHeading?: string
   commercialCtaCopy?: string
   commercialCtaLabel?: string
@@ -175,13 +228,25 @@ export type JournalLandingData = {
 }
 
 export type GetawaysLandingData = {
+  /** Getaways-section posts only (guides, featured, destinations). */
   posts: JournalPost[]
+  /** Getaways + editor-approved Journal articles for Getaway Finder. */
+  finderPosts: JournalPost[]
+  /** Ordered Journal articles for “Explore your own backyard”. */
+  localDiscoveryPosts: JournalPost[]
+  localDiscoveryHeading: string
+  localDiscoveryCopy: string
   destinations: GetawayDestination[]
+  /** Active fly destinations for landing + Finder (Sanity or verified catalogue). */
+  flightDestinations: FlightDestinationView[]
   featured: JournalPost | null
   supporting: JournalPost[]
   commercialCta: CommercialCta
   introHeading: string
+  heroHeadline: string
   introCopy: string
+  seoTitle: string
+  seoDescription: string
 }
 
 const cardFields = `
@@ -193,6 +258,7 @@ const cardFields = `
   publishedAt,
   _updatedAt,
   updatedAt,
+  discoveryExpiresAt,
   excerpt,
   standfirst,
   seoTitle,
@@ -304,11 +370,48 @@ export const relatedGetawaysQuery = `*[${getawayPost} && slug.current != $slug] 
   ${postFields}
 }`
 
-export const destinationsWithGetawaysQuery = `*[_type == "destination" && _id in *[${getawayPost}].destination._ref] | order(title asc) {
+const destinationFields = `
   _id,
   title,
   "slug": slug.current,
-  description
+  description,
+  shortDescription,
+  region,
+  driveMinutes,
+  driveTimeLabel,
+  image,
+  transportModes,
+  departureAirport,
+  destinationAirportIata,
+  flightMinutes,
+  flightDurationLabel,
+  flightServiceType,
+  viaAirportIata,
+  viaAirportName,
+  flightScope,
+  airlines,
+  seasonal,
+  seasonalNote,
+  routeStatus,
+  officialSourceUrl,
+  flightVerifiedAt,
+  featuredFlight,
+  officialWebsite,
+  bookingUrl,
+  bookingLabel,
+  commercialReferral
+`
+
+export const destinationsWithGetawaysQuery = `*[_type == "destination" && _id in *[${getawayPost}].destination._ref] | order(title asc) {
+  ${destinationFields}
+}`
+
+export const flightDestinationsQuery = `*[
+  _type == "destination" &&
+  "fly" in coalesce(transportModes, []) &&
+  coalesce(routeStatus, "active") == "active"
+] | order(title asc) {
+  ${destinationFields}
 }`
 
 export const categoriesQuery = `*[_type == "category"] | order(title asc) {
@@ -353,17 +456,38 @@ export const journalSettingsQuery = `*[_type == "journalSettings" && _id == $id]
 
 export const getawaysSettingsQuery = `*[_type == "getawaysSettings" && _id == $id][0]{
   introHeading,
+  heroHeadline,
   introCopy,
+  seoTitle,
+  seoDescription,
   leadFeatured->{
     ${cardFields}
   },
   secondaryFeatured[]->{
     ${cardFields}
   },
+  localDiscoveryHeading,
+  localDiscoveryCopy,
+  localDiscoveryArticles[]->{
+    ${cardFields}
+  },
+  finderJournalArticles[]->{
+    ${cardFields}
+  },
   commercialCtaHeading,
   commercialCtaCopy,
   commercialCtaLabel,
   commercialCtaHref
+}`
+
+export const postsBySlugsQuery = `*[
+  _type == "post" &&
+  slug.current in $slugs &&
+  !(_id in path("drafts.**")) &&
+  defined(publishedAt) &&
+  publishedAt <= now()
+]{
+  ${cardFields}
 }`
 
 export const approvedCampaignsQuery = `*[
@@ -379,9 +503,6 @@ export const approvedCampaignsQuery = `*[
 
 const DEFAULT_JOURNAL_INTRO =
   'Your guide to discovering more of Newcastle. From places to eat and things to do, to local stories and guides worth keeping.'
-
-const DEFAULT_GETAWAYS_INTRO =
-  'Places worth escaping to from Newcastle. Discover unique stays, weekend escapes, day trips and destinations worth exploring, all within reach of home.'
 
 function fallbackCta(section: 'journal' | 'getaways'): CommercialCta {
   if (section === 'getaways') {
@@ -599,6 +720,15 @@ export async function getDestinationsWithGetaways(): Promise<GetawayDestination[
   }
 }
 
+export async function getFlightDestinationsFromSanity(): Promise<GetawayDestination[]> {
+  if (!projectId || projectId === 'your_project_id') return []
+  try {
+    return await client.fetch(flightDestinationsQuery)
+  } catch {
+    return []
+  }
+}
+
 export async function getJournalSettings(): Promise<JournalSettings | null> {
   if (!projectId || projectId === 'your_project_id') return null
   try {
@@ -687,10 +817,30 @@ export async function getJournalLandingData(): Promise<JournalLandingData> {
   }
 }
 
+export async function getPostsBySlugs(slugs: string[]): Promise<JournalPost[]> {
+  if (!projectId || projectId === 'your_project_id' || slugs.length === 0) return []
+  try {
+    const posts: JournalPost[] = await client.fetch(postsBySlugsQuery, { slugs })
+    const bySlug = new Map(posts.map((post) => [post.slug, post]))
+    return slugs
+      .map((slug) => bySlug.get(slug))
+      .filter((post): post is JournalPost => Boolean(post))
+  } catch {
+    return []
+  }
+}
+
+function journalPostsOnly(posts: Array<JournalPost | null | undefined>): JournalPost[] {
+  return uniquePosts(posts).filter(
+    (post) => post.section !== 'getaways' && Boolean(post.slug),
+  )
+}
+
 export async function getGetawaysLandingData(): Promise<GetawaysLandingData> {
-  const [posts, destinations, settings, campaigns] = await Promise.all([
+  const [posts, destinations, flightSanityDestinations, settings, campaigns] = await Promise.all([
     getGetaways(),
     getDestinationsWithGetaways(),
+    getFlightDestinationsFromSanity(),
     getGetawaysSettings(),
     getApprovedCampaigns(),
   ])
@@ -705,14 +855,42 @@ export async function getGetawaysLandingData(): Promise<GetawaysLandingData> {
     .filter((post) => post._id !== featured?._id)
     .slice(0, 2)
 
+  const configuredLocal = journalPostsOnly(settings?.localDiscoveryArticles || [])
+  const defaultLocal =
+    configuredLocal.length > 0
+      ? []
+      : await getPostsBySlugs([...DEFAULT_LOCAL_DISCOVERY_SLUGS])
+  const localDiscoveryRaw = (configuredLocal.length > 0 ? configuredLocal : journalPostsOnly(defaultLocal))
+    .filter((post) => isEditorialGuideCurrent(post))
+  const localDiscoveryPosts = await attachActiveSponsorships(localDiscoveryRaw, campaigns)
+
+  const configuredFinderJournal = journalPostsOnly(settings?.finderJournalArticles || [])
+  const finderJournalSource =
+    configuredFinderJournal.length > 0 ? configuredFinderJournal : localDiscoveryPosts
+  const finderJournal = finderJournalSource.map(asFinderEligibleJournalPost)
+  const finderPosts = uniquePosts([...postsWithSponsorship, ...finderJournal])
+  const flightDestinations = resolveFlightDestinations({
+    sanityDestinations: flightSanityDestinations,
+    posts: postsWithSponsorship,
+  })
+
   return {
     posts: postsWithSponsorship,
+    finderPosts,
+    localDiscoveryPosts,
+    localDiscoveryHeading:
+      settings?.localDiscoveryHeading?.trim() || LOCAL_DISCOVERY_DEFAULT_HEADING,
+    localDiscoveryCopy: settings?.localDiscoveryCopy?.trim() || LOCAL_DISCOVERY_DEFAULT_COPY,
     destinations,
+    flightDestinations,
     featured,
     supporting,
     commercialCta: resolveCta(settings, 'getaways'),
     introHeading: settings?.introHeading?.trim() || 'Getaways',
+    heroHeadline: settings?.heroHeadline?.trim() || 'A little further from home.',
     introCopy: settings?.introCopy?.trim() || DEFAULT_GETAWAYS_INTRO,
+    seoTitle: settings?.seoTitle?.trim() || GETAWAYS_SEO_TITLE,
+    seoDescription: settings?.seoDescription?.trim() || GETAWAYS_SEO_DESCRIPTION,
   }
 }
 

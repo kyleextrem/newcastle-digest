@@ -49,6 +49,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
+      url: `${SITE_URL}/getaways/flights-from-newcastle`,
+      lastModified: sourceModified('app/getaways/flights-from-newcastle/page.tsx'),
+      changeFrequency: 'weekly',
+      priority: 0.85,
+    },
+    {
       url: `${SITE_URL}/events`,
       lastModified: sourceModified('app/events/page.tsx'),
       changeFrequency: 'weekly',
@@ -118,6 +124,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
+  const newestGetaway = posts
+    .filter((post) => post.section === 'getaways' && post.lastModified)
+    .map((post) => new Date(post.lastModified as string).getTime())
+    .filter((value) => Number.isFinite(value))
+    .sort((a, b) => b - a)[0];
+
+  const routes = staticRoutes.map((route) => {
+    if (route.url !== `${SITE_URL}/getaways` || !newestGetaway) return route;
+    return { ...route, lastModified: new Date(newestGetaway) };
+  });
+
   const editions = await listPublicEditions();
   const editionRoutes: MetadataRoute.Sitemap = editions.map((edition) => ({
     url: `${SITE_URL}/previous-newsletters/${edition.slug}`,
@@ -126,5 +143,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...articleRoutes, ...editionRoutes].filter((entry) => isIndexable(entry.url));
+  return [...routes, ...articleRoutes, ...editionRoutes].filter((entry) => isIndexable(entry.url));
 }

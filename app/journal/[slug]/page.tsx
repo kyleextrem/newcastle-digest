@@ -187,7 +187,12 @@ export default async function JournalArticlePage({ params }: PageProps) {
           </div>
 
           <div className="mt-6 flex justify-center">
-            <ArticleShare url={canonicalUrl} title={post.title} articleId={post._id} />
+            <ArticleShare
+              url={canonicalUrl}
+              title={post.title}
+              articleId={post._id}
+              contentSection="journal"
+            />
           </div>
         </div>
 
@@ -241,6 +246,8 @@ export default async function JournalArticlePage({ params }: PageProps) {
           <EditorialLinks>
             More local stories and weekly guides live in the{' '}
             <EditorialLink href="/journal">Newcastle Digest Journal</EditorialLink>
+            . For weekend escapes and regional holidays, explore{' '}
+            <EditorialLink href="/getaways">Getaways from Newcastle</EditorialLink>
             . For past weekly emails,{' '}
             <EditorialLink href="/previous-newsletters">
               browse previous Newcastle Digest editions
@@ -255,6 +262,8 @@ export default async function JournalArticlePage({ params }: PageProps) {
             <EditorialLink href="/journal/newcastle-gig-guide">Newcastle Gig Guide</EditorialLink>
             , the{' '}
             <EditorialLink href="/journal/newcastle-markets-guide">Newcastle Markets Guide</EditorialLink>
+            ,{' '}
+            <EditorialLink href="/getaways">weekend getaways from Newcastle</EditorialLink>
             ,{' '}
             <EditorialLink href="/jobs">jobs in Newcastle</EditorialLink>
             , the{' '}

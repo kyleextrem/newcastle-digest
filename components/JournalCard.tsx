@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { formatEditorialDate, showUpdatedDate } from '@/lib/editorial-dates'
+import { getawayCoverUrl } from '@/lib/getaways-media'
 import { TRIP_TYPE_LABELS, urlFor, type JournalPost } from '@/lib/sanity'
 
 function postHref(post: JournalPost): string {
@@ -40,9 +41,12 @@ export function JournalCard({
   post: JournalPost
   preferUpdatedDate?: boolean
 }) {
-  const imageUrl = post.coverImage
-    ? urlFor(post.coverImage).width(800).height(450).fit('crop').url()
-    : null
+  const imageUrl =
+    post.section === 'getaways'
+      ? getawayCoverUrl(post, 800, 450)
+      : post.coverImage
+        ? urlFor(post.coverImage).width(800).height(450).fit('crop').url()
+        : null
   const href = postHref(post)
   const eyebrow = postEyebrow(post)
   const showUpdated = preferUpdatedDate || post.isEvergreenGuide || post.contentKind === 'guide'

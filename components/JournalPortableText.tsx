@@ -57,16 +57,29 @@ const components: PortableTextComponents = {
       <strong className="font-bold text-[#251f18]">{children}</strong>
     ),
     em: ({ children }) => <span className="font-medium">{children}</span>,
-    link: ({ children, value }) => (
-      <a
-        href={value?.href}
-        target={value?.href?.startsWith('http') ? '_blank' : undefined}
-        rel={value?.href?.startsWith('http') ? 'noopener noreferrer' : undefined}
-        className="text-[#849bff] underline underline-offset-2 transition-opacity hover:opacity-70"
-      >
-        {children}
-      </a>
-    ),
+    link: ({ children, value }) => {
+      const href = typeof value?.href === 'string' ? value.href : undefined
+      const external = Boolean(href?.startsWith('http'))
+      const sponsored = Boolean(value?.isSponsored)
+      const rel = [
+        sponsored ? 'sponsored' : null,
+        external ? 'noopener' : null,
+        external ? 'noreferrer' : null,
+      ]
+        .filter(Boolean)
+        .join(' ')
+
+      return (
+        <a
+          href={href}
+          target={external ? '_blank' : undefined}
+          rel={rel || undefined}
+          className="text-[#849bff] underline underline-offset-2 transition-opacity hover:opacity-70"
+        >
+          {children}
+        </a>
+      )
+    },
   },
   types: {
     image: ({ value }) => {

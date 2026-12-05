@@ -25,6 +25,7 @@ export const TRIP_TYPE_OPTIONS = [
   { title: 'Family getaways', value: 'family' },
   { title: 'Romantic escapes', value: 'romantic' },
   { title: 'Outdoor adventures', value: 'outdoor' },
+  { title: 'Coastal escapes', value: 'coastal' },
   { title: 'Wellness retreats', value: 'wellness' },
   { title: 'Hotels', value: 'hotels' },
   { title: 'Food & drink', value: 'food-drink' },
@@ -62,6 +63,28 @@ export type TravelRegion = (typeof REGION_OPTIONS)[number]['value']
 export const REGION_LABELS: Record<string, string> = Object.fromEntries(
   REGION_OPTIONS.map((option) => [option.value, option.title]),
 )
+
+/** Structured duration buckets for Getaway Finder filters. */
+export const DURATION_BUCKET_OPTIONS = [
+  { title: 'Day trip', value: 'day-trip' },
+  { title: 'Weekend', value: 'weekend' },
+  { title: 'Extended', value: 'extended' },
+] as const
+
+export type DurationBucket = (typeof DURATION_BUCKET_OPTIONS)[number]['value']
+
+export const DURATION_BUCKET_LABELS: Record<DurationBucket, string> = Object.fromEntries(
+  DURATION_BUCKET_OPTIONS.map((option) => [option.value, option.title]),
+) as Record<DurationBucket, string>
+
+/** Indicative budget bands for future discovery filters. */
+export const BUDGET_RANGE_OPTIONS = [
+  { title: 'Under $200 / night', value: 'under-200' },
+  { title: '$200–$400 / night', value: '200-400' },
+  { title: '$400+ / night', value: '400-plus' },
+] as const
+
+export type BudgetRange = (typeof BUDGET_RANGE_OPTIONS)[number]['value']
 
 export const VISIT_STATUS_OPTIONS = [
   { title: 'Personally visited or experienced', value: 'visited' },

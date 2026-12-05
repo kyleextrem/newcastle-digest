@@ -16,12 +16,34 @@ Document ID: `journalSettings`.
 
 1. Open Studio → **Editorial → Getaways settings**.
 2. Choose the **Lead featured getaway** (`leadFeatured`) and optional supporting articles (`secondaryFeatured`).
-3. On each Getaways post, use the **Travel** group for destination, drive time, trip type, booking links and visit status. Leave fields blank when they do not apply.
-4. Publish.
+3. Optional: set **SEO title** / **SEO description** for `/getaways`. Defaults cover Newcastle weekend-getaway search intent.
+4. On each Getaways post, use the **Travel** group for destination, drive time, trip type, booking links and visit status. Leave fields blank when they do not apply.
+5. For affiliate or paid referral booking links, turn on **Commercial referral / affiliate**. This adds `rel="sponsored"`, shows a disclosure, and tracks clicks as affiliate.
+6. In body text, mark individual affiliate links with **Sponsored or affiliate link** on the link annotation when needed.
+7. Publish.
 
 Document ID: `getawaysSettings`.
 
 Destination filters appear on `/getaways` only once enough destination-linked articles exist.
+
+### Getaways distribution UTMs
+
+Use these consistent parameters so GA4 can separate acquisition sources:
+
+- Newsletter: `utm_source=newsletter&utm_medium=email&utm_campaign=getaways`
+- Instagram: `utm_source=instagram&utm_medium=social&utm_campaign=getaways`
+
+Example: `https://www.newcastledigest.com/getaways/hunter-valley-weekend-from-newcastle?utm_source=newsletter&utm_medium=email&utm_campaign=getaways`
+
+### Google Search Console URLs
+
+Inspect these production URLs after publishing or SEO changes:
+
+- `https://www.newcastledigest.com/getaways`
+- `https://www.newcastledigest.com/getaways/hunter-valley-weekend-from-newcastle`
+- `https://www.newcastledigest.com/getaways/weekend-getaways-within-3-hours-of-newcastle`
+- `https://www.newcastledigest.com/sitemap.xml`
+- `https://www.newcastledigest.com/robots.txt`
 
 ### Trip type
 

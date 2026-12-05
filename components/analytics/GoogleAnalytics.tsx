@@ -3,7 +3,7 @@
 import Script from 'next/script';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { GA_MEASUREMENT_ID, sanitizePageLocation } from '@/lib/analytics';
+import { contentGroupForPath, GA_MEASUREMENT_ID, sanitizePageLocation } from '@/lib/analytics';
 
 function analyticsAllowed(pathname: string) {
   if (process.env.NODE_ENV !== 'production') return false;
@@ -29,8 +29,10 @@ export function GoogleAnalytics() {
       return;
     }
     if (typeof window.gtag !== 'function') return;
+    const contentGroup = contentGroupForPath(pathname);
     window.gtag('config', GA_MEASUREMENT_ID, {
       page_location: sanitizePageLocation(window.location.href),
+      ...(contentGroup ? { content_group: contentGroup } : {}),
     });
   }, [enabled, pathname]);
 
@@ -62,9 +64,17 @@ export function GoogleAnalytics() {
             }
           }
           gtag('js', new Date());
-          gtag('config', ${JSON.stringify(GA_MEASUREMENT_ID)}, {
-            page_location: sanitizeLocation(window.location.href)
-          });
+          (function() {
+            var path = window.location.pathname || '/';
+            var contentGroup =
+              path === '/getaways' || path.indexOf('/getaways/') === 0 ? 'getaways' :
+              path === '/journal' || path.indexOf('/journal/') === 0 ? 'journal' :
+              path === '/work' || path.indexOf('/work/') === 0 ? 'work' :
+              undefined;
+            var config = { page_location: sanitizeLocation(window.location.href) };
+            if (contentGroup) config.content_group = contentGroup;
+            gtag('config', ${JSON.stringify(GA_MEASUREMENT_ID)}, config);
+          })();
         `}
       </Script>
     </>

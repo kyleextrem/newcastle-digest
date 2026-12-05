@@ -7,10 +7,12 @@ export function ArticleShare({
   url,
   title,
   articleId,
+  contentSection,
 }: {
   url: string
   title: string
   articleId: string
+  contentSection?: 'journal' | 'getaways' | string
 }) {
   const [copied, setCopied] = useState(false)
 
@@ -18,7 +20,11 @@ export function ArticleShare({
     try {
       await navigator.clipboard.writeText(url)
       setCopied(true)
-      trackArticleShare({ article_id: articleId, method: 'copy' })
+      trackArticleShare({
+        article_id: articleId,
+        method: 'copy',
+        content_section: contentSection,
+      })
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
       setCopied(false)
@@ -32,7 +38,11 @@ export function ArticleShare({
     }
     try {
       await navigator.share({ title, url })
-      trackArticleShare({ article_id: articleId, method: 'native' })
+      trackArticleShare({
+        article_id: articleId,
+        method: 'native',
+        content_section: contentSection,
+      })
     } catch {
       // User cancelled or share failed; keep the page quiet.
     }

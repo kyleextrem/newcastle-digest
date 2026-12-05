@@ -1,6 +1,8 @@
 import { defineArrayMember, defineField, defineType } from 'sanity'
 import {
+  BUDGET_RANGE_OPTIONS,
   CONTENT_KIND_OPTIONS,
+  DURATION_BUCKET_OPTIONS,
   REGION_OPTIONS,
   SECTION_OPTIONS,
   TRIP_TYPE_OPTIONS,
@@ -72,6 +74,14 @@ export const post = defineType({
       type: 'datetime',
       group: 'editorial',
       validation: (Rule) => Rule.required(),
+    }),
+    defineField({
+      name: 'discoveryExpiresAt',
+      title: 'Discovery expiry',
+      type: 'datetime',
+      group: 'editorial',
+      description:
+        'Seasonal Journal and Getaways guides drop out of Getaways recommendations after this date. Leave empty for evergreen guides.',
     }),
     defineField({
       name: 'updatedAt',
@@ -156,10 +166,27 @@ export const post = defineType({
           description: 'Example: Approximately one hour. Only use verified times.',
         }),
         defineField({
+          name: 'driveMinutes',
+          title: 'Drive time (minutes)',
+          type: 'number',
+          description:
+            'Numeric minutes from Newcastle for Getaway Finder filters. Prefer this over parsing the display label.',
+          validation: (Rule) => Rule.min(1).max(720).integer(),
+        }),
+        defineField({
           name: 'recommendedDuration',
           title: 'Recommended duration',
           type: 'string',
           description: 'Example: Two nights',
+        }),
+        defineField({
+          name: 'durationBucket',
+          title: 'Duration bucket',
+          type: 'string',
+          description: 'Structured length for Getaway Finder. Day trip, weekend or extended.',
+          options: {
+            list: [...DURATION_BUCKET_OPTIONS],
+          },
         }),
         defineField({
           name: 'suitableFor',
@@ -171,6 +198,21 @@ export const post = defineType({
           name: 'indicativeBudget',
           title: 'Indicative accommodation budget',
           type: 'string',
+        }),
+        defineField({
+          name: 'budgetRange',
+          title: 'Budget range',
+          type: 'string',
+          description: 'Structured band for future discovery filters. Optional.',
+          options: {
+            list: [...BUDGET_RANGE_OPTIONS],
+          },
+        }),
+        defineField({
+          name: 'petFriendly',
+          title: 'Pet friendly',
+          type: 'boolean',
+          description: 'Reserved for future Getaway Finder filters.',
         }),
         defineField({
           name: 'priceVerifiedAt',
@@ -205,10 +247,11 @@ export const post = defineType({
         }),
         defineField({
           name: 'commercialReferral',
-          title: 'Commercial referral',
+          title: 'Commercial referral / affiliate',
           type: 'boolean',
           initialValue: false,
-          description: 'Turn on when the booking or website link is part of a paid or affiliate relationship.',
+          description:
+            'Turn on when the booking or website link is part of a paid or affiliate relationship. Adds rel="sponsored", shows an affiliate disclosure, and tracks clicks as affiliate rather than direct.',
         }),
       ],
     }),
@@ -331,6 +374,14 @@ export const post = defineType({
                         allowRelative: true,
                         scheme: ['http', 'https', 'mailto', 'tel'],
                       }),
+                  },
+                  {
+                    name: 'isSponsored',
+                    type: 'boolean',
+                    title: 'Sponsored or affiliate link',
+                    description:
+                      'Adds rel="sponsored" for paid, affiliate or referral outbound links. Leave off for ordinary editorial links.',
+                    initialValue: false,
                   },
                 ],
               },

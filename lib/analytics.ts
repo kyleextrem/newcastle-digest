@@ -133,12 +133,91 @@ export function trackSponsorClick(params: SponsorTrackingParams & { link_url?: s
 
 export function trackGetawaysBookingClick(params: {
   article_id: string;
+  article_slug?: string;
   link_type: 'official_website' | 'booking';
+  /** Prefer this over `commercial` when distinguishing affiliate vs direct booking clicks. */
+  link_role?: 'affiliate' | 'direct';
   commercial: boolean;
+  content_section?: 'getaways' | string;
 }) {
   trackEvent('getaways_booking_click', params);
 }
 
-export function trackArticleShare(params: { article_id: string; method: 'copy' | 'native' }) {
+export function trackGetawaysDestinationClick(params: {
+  destination_slug: string;
+  destination_title?: string;
+  placement: string;
+}) {
+  trackEvent('getaways_destination_click', params);
+}
+
+export function trackGetawaysCategorySelect(params: {
+  category_id: string;
+  placement: string;
+}) {
+  trackEvent('getaways_category_select', params);
+}
+
+export function trackGetawaysFinderInteract(params: {
+  filter_name: 'drive_time' | 'duration' | 'category';
+  filter_value: string | number;
+  results_count?: number;
+}) {
+  trackEvent('getaways_finder_interact', params);
+}
+
+export function trackGetawaysFinderResults(params: {
+  drive_time: number;
+  duration: string;
+  category: string;
+  results_count: number;
+}) {
+  trackEvent('getaways_finder_results', params);
+}
+
+export function trackGetawaysLocalDiscoveryClick(params: {
+  article_id: string;
+  article_slug?: string;
+  placement: string;
+}) {
+  trackEvent('getaways_local_discovery_click', params);
+}
+
+export function trackGetawaysTransportModeSelect(params: {
+  transport_mode: 'all' | 'local' | 'drive' | 'fly';
+  placement: string;
+}) {
+  trackEvent('getaways_transport_mode_select', params);
+}
+
+export function trackGetawaysFlightDestinationClick(params: {
+  destination_slug: string;
+  destination_iata?: string;
+  placement: string;
+}) {
+  trackEvent('getaways_flight_destination_click', params);
+}
+
+export function trackGetawaysFlightBookingClick(params: {
+  destination_slug: string;
+  destination_iata?: string;
+  commercial: boolean;
+}) {
+  trackEvent('getaways_flight_booking_click', params);
+}
+
+export function trackArticleShare(params: {
+  article_id: string;
+  method: 'copy' | 'native';
+  content_section?: 'journal' | 'getaways' | string;
+}) {
   trackEvent('article_share', params);
+}
+
+/** Content group for GA4 reporting. Keep values stable. */
+export function contentGroupForPath(pathname: string): string | undefined {
+  if (pathname === '/getaways' || pathname.startsWith('/getaways/')) return 'getaways';
+  if (pathname === '/journal' || pathname.startsWith('/journal/')) return 'journal';
+  if (pathname === '/work' || pathname.startsWith('/work/')) return 'work';
+  return undefined;
 }

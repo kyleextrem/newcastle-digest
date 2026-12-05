@@ -26,7 +26,8 @@ import {
   TRIP_TYPE_LABELS,
   urlFor,
 } from '@/lib/sanity'
-import { SITE_NAME, SITE_URL } from '@/lib/site'
+import { getawaysOgImage } from '@/lib/getaways-seo'
+import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/site'
 import { articleJsonLd, breadcrumbJsonLd } from '@/lib/structured-data'
 
 export const revalidate = 60
@@ -56,15 +57,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const title = post.seoTitle || post.title
   const description = post.seoDescription || post.excerpt
   const canonical = `/getaways/${slug}`
-  const ogImage = post.coverImage
+  const coverOg = post.coverImage
     ? urlFor(post.coverImage).width(1200).height(630).fit('crop').url()
-    : undefined
+    : null
+  const ogImage = getawaysOgImage(coverOg)
   const modified = post.updatedAt || post._updatedAt
 
   return {
     title,
     description,
     alternates: { canonical },
+    robots: { index: true, follow: true },
     openGraph: {
       title,
       description,
@@ -74,12 +77,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       url: canonical,
       publishedTime: post.publishedAt,
       ...(modified ? { modifiedTime: modified } : {}),
-      ...(ogImage ? { images: [{ url: ogImage }] } : {}),
+      images: [{ url: ogImage || DEFAULT_OG_IMAGE }],
     },
     twitter: {
       title,
       description,
-      ...(ogImage ? { images: [ogImage] } : {}),
+      images: [ogImage || DEFAULT_OG_IMAGE],
     },
   }
 }
@@ -210,7 +213,12 @@ export default async function GetawayArticlePage({ params }: PageProps) {
           </div>
 
           <div className="mt-6 flex justify-center">
-            <ArticleShare url={canonicalUrl} title={post.title} articleId={post._id} />
+            <ArticleShare
+              url={canonicalUrl}
+              title={post.title}
+              articleId={post._id}
+              contentSection="getaways"
+            />
           </div>
         </div>
 
