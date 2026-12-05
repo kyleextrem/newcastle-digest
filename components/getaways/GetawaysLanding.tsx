@@ -78,7 +78,7 @@ export function GetawaysLanding({
       {showFixtureBanner ? (
         <div className="bg-[#251f18] px-4 py-2.5 text-center">
           <p className="font-mono-main text-[10px] uppercase tracking-[0.22em] text-white/80">
-            Local fixtures only — not published content
+            Local fixtures only - not published content
           </p>
         </div>
       ) : null}

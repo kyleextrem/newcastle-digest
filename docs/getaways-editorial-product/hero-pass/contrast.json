@@ -1,0 +1,20 @@
+{
+  "desktop": {
+    "eyebrow": { "ratio": 12.16, "ratioP75": 9.84, "threshold": 4.5, "pass": true },
+    "h1": { "ratio": 11.63, "ratioP75": 6.34, "threshold": 3, "pass": true },
+    "subtitle": { "ratio": 16.32, "ratioP75": 10.16, "threshold": 3, "pass": true },
+    "support": { "ratio": 15.24, "ratioP75": 7.38, "threshold": 4.5, "pass": true },
+    "navKicker": { "ratio": 12.66, "ratioP75": 11.99, "threshold": 4.5, "pass": true },
+    "navLabel": { "ratio": 17.38, "ratioP75": 8.84, "threshold": 3, "pass": true },
+    "_sky": { "L": 0.721, "rgb": [191, 224, 241] }
+  },
+  "mobile": {
+    "eyebrow": { "ratio": 14.45, "ratioP75": 11.44, "threshold": 4.5, "pass": true },
+    "h1": { "ratio": 13.79, "ratioP75": 8.55, "threshold": 3, "pass": true },
+    "subtitle": { "ratio": 12.01, "ratioP75": 5.03, "threshold": 3, "pass": true },
+    "support": { "ratio": 12.09, "ratioP75": 4.39, "threshold": 4.5, "pass": true },
+    "navKicker": { "ratio": 9.85, "ratioP75": 8.8, "threshold": 4.5, "pass": true },
+    "navLabel": { "ratio": 13.43, "ratioP75": 5.4, "threshold": 3, "pass": true },
+    "_sky": { "L": 0.314, "rgb": [108, 145, 187] }
+  }
+}

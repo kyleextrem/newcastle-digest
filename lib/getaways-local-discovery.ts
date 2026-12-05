@@ -3,7 +3,7 @@ import type { JournalPost } from '@/lib/sanity'
 /**
  * Curated Journal guides that can appear in Getaways local discovery
  * until editors set getawaysSettings.localDiscoveryArticles.
- * Only published posts matching these slugs are shown — never fabricated.
+ * Only published posts matching these slugs are shown - never fabricated.
  */
 export const DEFAULT_LOCAL_DISCOVERY_SLUGS = [
   'newcastle-markets-guide',
@@ -52,7 +52,7 @@ export function isEditorialGuideCurrent(
   return now.getTime() <= end.getTime()
 }
 
-/** Theme labels for the backyard editorial section — derived from category/slug, not invented stories. */
+/** Theme labels for the backyard editorial section - derived from category/slug, not invented stories. */
 export function localDiscoveryTheme(input: {
   categorySlug?: string | null
   categoryTitle?: string | null

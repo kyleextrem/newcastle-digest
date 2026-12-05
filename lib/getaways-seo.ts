@@ -8,7 +8,7 @@ export const GETAWAYS_SEO_DESCRIPTION =
   'Discover weekend getaways, road trips, unique accommodation and holidays from Newcastle NSW. Explore regional escapes and destinations you can fly to from Newcastle Airport.';
 
 export const DEFAULT_GETAWAYS_INTRO =
-  'Places worth escaping to from Newcastle. Discover weekend getaways, road trips, unique accommodation and regional holidays — including destinations you can reach by car or from Newcastle Airport.';
+  'Places worth escaping to from Newcastle. Discover weekend getaways, road trips, unique accommodation and regional holidays - including destinations you can reach by car or from Newcastle Airport.';
 
 export const GETAWAYS_PURPOSE_COPY =
   'Getaways is Newcastle Digest’s travel vertical for locals who want inspiration close to home: Hunter Valley weekends, coastal escapes, unique stays and short-haul trips from Newcastle NSW.';

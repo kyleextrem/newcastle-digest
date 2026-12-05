@@ -87,11 +87,11 @@ export default async function FlightsFromNewcastlePage() {
           </h1>
           <p className="mt-6 max-w-2xl font-sans-main text-lg leading-relaxed text-[#251f18]/65 md:text-xl">
             A crawlable directory of active domestic and international destinations from Newcastle
-            Airport — including non-stop services and via-stop routes such as Singapore via Bali.
+            Airport - including non-stop services and via-stop routes such as Singapore via Bali.
           </p>
           <p className="mt-5 max-w-2xl font-sans-main text-sm leading-relaxed text-[#251f18]/55">
             Last verified {formatFlightVerifiedDate(NTL_FLIGHT_DATA_VERIFIED_AT)}. Schedules change
-            — always confirm current flights with airlines or{' '}
+            - always confirm current flights with airlines or{' '}
             <a
               href={NTL_OFFICIAL_DESTINATIONS_URL}
               target="_blank"

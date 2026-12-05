@@ -19,7 +19,7 @@ export function RoadTripEditorial({ posts }: { posts: JournalPost[] }) {
             Weekends worth the drive.
           </h2>
           <p className="mt-3 font-sans-main text-base leading-relaxed text-[#251f18]/70 md:text-lg">
-            Cellar doors, coastal mornings and a few nights away — written for people leaving from Newcastle.
+            Cellar doors, coastal mornings and a few nights away - written for people leaving from Newcastle.
           </p>
         </div>
 

@@ -68,7 +68,7 @@ export const VERIFIED_NTL_FLIGHT_DESTINATIONS: VerifiedFlightDestination[] = [
     officialSourceUrl: NTL_OFFICIAL_DESTINATIONS_URL,
     verifiedAt: NTL_FLIGHT_DATA_VERIFIED_AT,
     shortDescription:
-      'Non-stop Jetstar flights from Newcastle to Denpasar — start the holiday without a Sydney transfer.',
+      'Non-stop Jetstar flights from Newcastle to Denpasar - start the holiday without a Sydney transfer.',
     featured: true,
     escapeCategories: ['weekend-escapes', 'unique-stays'],
     coverImagePath: '/getaways/destinations/bali.jpg',
@@ -91,7 +91,7 @@ export const VERIFIED_NTL_FLIGHT_DESTINATIONS: VerifiedFlightDestination[] = [
     officialSourceUrl: NTL_OFFICIAL_DESTINATIONS_URL,
     verifiedAt: NTL_FLIGHT_DATA_VERIFIED_AT,
     shortDescription:
-      'Jetstar service from Newcastle to Singapore with a same-aircraft stop in Bali — not a non-stop flight.',
+      'Jetstar service from Newcastle to Singapore with a same-aircraft stop in Bali - not a non-stop flight.',
     featured: true,
     escapeCategories: ['weekend-escapes', 'food-wine'],
     coverImagePath: '/getaways/destinations/singapore.jpg',
@@ -112,7 +112,7 @@ export const VERIFIED_NTL_FLIGHT_DESTINATIONS: VerifiedFlightDestination[] = [
     officialSourceUrl: NTL_OFFICIAL_DESTINATIONS_URL,
     verifiedAt: NTL_FLIGHT_DATA_VERIFIED_AT,
     shortDescription:
-      'West Coast weekends without the Sydney detour — QantasLink non-stop from Newcastle.',
+      'West Coast weekends without the Sydney detour - QantasLink non-stop from Newcastle.',
     featured: true,
     escapeCategories: ['weekend-escapes'],
     coverImagePath: '/getaways/destinations/perth.jpg',
@@ -176,7 +176,7 @@ export const VERIFIED_NTL_FLIGHT_DESTINATIONS: VerifiedFlightDestination[] = [
     routeStatus: 'active',
     officialSourceUrl: NTL_OFFICIAL_DESTINATIONS_URL,
     verifiedAt: NTL_FLIGHT_DATA_VERIFIED_AT,
-    shortDescription: 'One of the busiest routes from Newcastle — easy for work or a long weekend.',
+    shortDescription: 'One of the busiest routes from Newcastle - easy for work or a long weekend.',
     featured: false,
     escapeCategories: ['weekend-escapes', 'family'],
     coverImagePath: '/getaways/destinations/brisbane.jpg',
@@ -276,7 +276,7 @@ export const VERIFIED_NTL_FLIGHT_DESTINATIONS: VerifiedFlightDestination[] = [
     officialSourceUrl: NTL_OFFICIAL_DESTINATIONS_URL,
     verifiedAt: NTL_FLIGHT_DATA_VERIFIED_AT,
     shortDescription:
-      'A rare island escape reachable from Newcastle — confirm current Eastern Air Services schedules before planning.',
+      'A rare island escape reachable from Newcastle - confirm current Eastern Air Services schedules before planning.',
     featured: true,
     escapeCategories: ['unique-stays', 'outdoor'],
     coverImagePath: '/getaways/destinations/lord-howe.jpg',
@@ -317,7 +317,7 @@ export const VERIFIED_NTL_FLIGHT_DESTINATIONS: VerifiedFlightDestination[] = [
     routeStatus: 'suspended',
     officialSourceUrl: NTL_OFFICIAL_DESTINATIONS_URL,
     verifiedAt: NTL_FLIGHT_DATA_VERIFIED_AT,
-    shortDescription: 'Seasonal Cairns route currently suspended — not offered as an available getaway.',
+    shortDescription: 'Seasonal Cairns route currently suspended - not offered as an available getaway.',
     featured: false,
   },
 ]

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { trackGetawaysPartnershipCta } from '@/lib/analytics'
 import type { CommercialCta } from '@/lib/sanity'
 
-/** Quiet partnership strip — tourism / accommodation, not a loud sales block. */
+/** Quiet partnership strip - tourism / accommodation, not a loud sales block. */
 export function GetawaysPartnershipCta({ cta }: { cta: CommercialCta }) {
   return (
     <section className="border-t border-[#251f18]/08 px-4 py-12 sm:px-6 md:px-8">

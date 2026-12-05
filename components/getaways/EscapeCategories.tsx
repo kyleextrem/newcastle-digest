@@ -31,7 +31,7 @@ export function EscapeCategories({
           Find your kind of escape
         </h2>
         <p className="mt-4 max-w-xl font-sans-main text-base leading-relaxed text-[#251f18]/60">
-          Weekend escapes, day trips, food and wine — start with the kind of trip you actually want.
+          Weekend escapes, day trips, food and wine - start with the kind of trip you actually want.
         </p>
 
         <div className="mt-10 grid grid-cols-1 gap-px bg-[#251f18]/10 sm:grid-cols-2 lg:grid-cols-3">

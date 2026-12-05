@@ -5,7 +5,7 @@ import type { GetawayDestination, JournalPost } from '@/lib/sanity'
 export const GETAWAYS_HERO_HEADLINE = 'A little further from home.'
 
 export const GETAWAYS_HERO_SUPPORT =
-  'Weekend escapes, unique stays and regional holidays for Newcastle locals — by road or from Newcastle Airport.'
+  'Weekend escapes, unique stays and regional holidays for Newcastle locals - by road or from Newcastle Airport.'
 
 export const DURATION_BUCKET_OPTIONS = ENUM_DURATION_BUCKETS.map((option) => ({
   value: option.value,

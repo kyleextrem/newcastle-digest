@@ -17,7 +17,7 @@ export function WeekendItineraries({ posts }: { posts: JournalPost[] }) {
             Structure the weekend
           </h2>
           <p className="mt-4 font-sans-main text-base leading-relaxed text-[#251f18]/60">
-            Guides with a clear trip shape — what to do with a day, a weekend, or a few nights away.
+            Guides with a clear trip shape - what to do with a day, a weekend, or a few nights away.
           </p>
         </div>
 
