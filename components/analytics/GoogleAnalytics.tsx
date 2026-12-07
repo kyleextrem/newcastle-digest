@@ -3,6 +3,7 @@
 import Script from 'next/script';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { useConsent } from '@/hooks/useConsent';
 import { contentGroupForPath, GA_MEASUREMENT_ID, sanitizePageLocation } from '@/lib/analytics';
 
 function analyticsAllowed(pathname: string) {
@@ -15,12 +16,13 @@ function analyticsAllowed(pathname: string) {
 
 export function GoogleAnalytics() {
   const pathname = usePathname() || '/';
+  const consent = useConsent();
   const [enabled, setEnabled] = useState(false);
   const landingPath = useRef<string | null>(null);
 
   useEffect(() => {
-    setEnabled(analyticsAllowed(pathname));
-  }, [pathname]);
+    setEnabled(consent?.analytics === true && analyticsAllowed(pathname));
+  }, [consent, pathname]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -32,6 +34,8 @@ export function GoogleAnalytics() {
     const contentGroup = contentGroupForPath(pathname);
     window.gtag('config', GA_MEASUREMENT_ID, {
       page_location: sanitizePageLocation(window.location.href),
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
       ...(contentGroup ? { content_group: contentGroup } : {}),
     });
   }, [enabled, pathname]);
@@ -71,7 +75,11 @@ export function GoogleAnalytics() {
               path === '/journal' || path.indexOf('/journal/') === 0 ? 'journal' :
               path === '/work' || path.indexOf('/work/') === 0 ? 'work' :
               undefined;
-            var config = { page_location: sanitizeLocation(window.location.href) };
+            var config = {
+              page_location: sanitizeLocation(window.location.href),
+              allow_google_signals: false,
+              allow_ad_personalization_signals: false
+            };
             if (contentGroup) config.content_group = contentGroup;
             gtag('config', ${JSON.stringify(GA_MEASUREMENT_ID)}, config);
           })();

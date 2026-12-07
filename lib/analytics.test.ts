@@ -45,9 +45,13 @@ describe('sponsorship analytics events', () => {
     events.length = 0
     // @ts-expect-error test cleanup
     delete globalThis.window
+    // @ts-expect-error test cleanup
+    delete globalThis.document
   })
 
   function installWindow() {
+    // @ts-expect-error test shim
+    globalThis.document = { cookie: 'nd_consent=1%3A1%3A0%3A1796630000' }
     // @ts-expect-error test shim
     globalThis.window = {
       dataLayer: [],
@@ -77,6 +81,30 @@ describe('sponsorship analytics events', () => {
     assert.equal(events[0]?.params?.campaign_id, 'fixture-markets-guide-2026')
     assert.equal(events[0]?.params?.sponsor_id, 'fixture-adv-harbour')
     assert.equal(events[0]?.params?.article_id, 'fixture-post-markets')
+  })
+
+  it('sends nothing without analytics consent', () => {
+    installWindow()
+    // @ts-expect-error test shim
+    globalThis.document = { cookie: 'nd_consent=1%3A0%3A1%3A1796630000' }
+    trackSponsorImpression({
+      campaign_id: 'fixture-markets-guide-2026',
+      sponsor_id: 'fixture-adv-harbour',
+      article_id: 'fixture-post-markets',
+      placement_type: 'presenting-partner',
+      content_section: 'journal',
+    })
+    // @ts-expect-error test shim
+    globalThis.document = { cookie: '' }
+    trackSponsorImpression({
+      campaign_id: 'fixture-markets-guide-2026',
+      sponsor_id: 'fixture-adv-harbour',
+      article_id: 'fixture-post-markets',
+      placement_type: 'presenting-partner',
+      content_section: 'journal',
+    })
+
+    assert.equal(events.length, 0)
   })
 
   it('records sponsor clicks and Getaways referral clicks', () => {
@@ -125,9 +153,13 @@ describe('getaways discovery analytics', () => {
     events.length = 0
     // @ts-expect-error test cleanup
     delete globalThis.window
+    // @ts-expect-error test cleanup
+    delete globalThis.document
   })
 
   function installWindow() {
+    // @ts-expect-error test shim
+    globalThis.document = { cookie: 'nd_consent=1%3A1%3A0%3A1796630000' }
     // @ts-expect-error test shim
     globalThis.window = {
       dataLayer: [],

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { ConsentBanner } from '@/components/analytics/ConsentBanner';
 import { FacebookPixel } from '@/components/analytics/FacebookPixel';
 import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics';
 import { ClientShell } from '@/components/ClientShell';
@@ -59,6 +60,7 @@ export default function RootLayout({
         <ClientShell>{children}</ClientShell>
         <GoogleAnalytics />
         <FacebookPixel />
+        <ConsentBanner />
       </body>
     </html>
   );

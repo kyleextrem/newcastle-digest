@@ -1,3 +1,5 @@
+import { hasAnalyticsConsent } from './consent';
+
 export const GA_MEASUREMENT_ID =
   process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-XK7000CZS7';
 
@@ -44,6 +46,8 @@ export function sanitizePageLocation(href: string): string {
 }
 
 export function trackEvent(name: string, params?: AnalyticsParams) {
+  // Without consent nothing is queued, so nothing is sent if consent is given later.
+  if (!hasAnalyticsConsent()) return;
   const gtag = installGtagStub();
   if (!gtag) return;
 

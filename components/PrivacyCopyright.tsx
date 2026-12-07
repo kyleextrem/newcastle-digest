@@ -1,4 +1,5 @@
 import React from 'react';
+import { PrivacyPolicy } from '@/components/PrivacyPolicy';
 
 export const PrivacyCopyright: React.FC = () => {
   return (
@@ -11,50 +12,7 @@ export const PrivacyCopyright: React.FC = () => {
         </h1>
 
         <div className="space-y-16 font-sans-main text-lg leading-relaxed text-[#251f18]/85">
-          {/* Privacy Policy */}
-          <div>
-            <h2 className="font-sans-main font-black text-2xl md:text-3xl uppercase tracking-tighter text-[#251f18] mb-6">
-              Privacy Policy
-            </h2>
-            <p className="mb-6">
-              Newcastle Digest (“we”, “our”, or “us”) respects your privacy. This policy explains how we collect, use, and protect your information when you use our website and subscribe to our newsletter.
-            </p>
-
-            <h3 className="font-sans-main font-black text-lg uppercase tracking-tight text-[#251f18] mt-8 mb-3">
-              Information we collect
-            </h3>
-            <p className="mb-6">
-              When you subscribe to our newsletter, we collect your email address. When you contact us via our website form, we collect your name, email, and message. We may also collect basic analytics (e.g. page views) to improve our site.
-            </p>
-
-            <h3 className="font-sans-main font-black text-lg uppercase tracking-tight text-[#251f18] mt-8 mb-3">
-              How we use it
-            </h3>
-            <p className="mb-6">
-              Your email is used to send you the Newcastle Digest newsletter and occasional updates. We do not sell or share your personal information with third parties for marketing. Our newsletter is delivered via Beehiiv, which has its own privacy policy at beehiiv.com.
-            </p>
-
-            <h3 className="font-sans-main font-black text-lg uppercase tracking-tight text-[#251f18] mt-8 mb-3">
-              Cookies
-            </h3>
-            <p className="mb-6">
-              We use minimal cookies. Third-party services (e.g. Beehiiv, analytics) may set their own cookies. You can manage cookie preferences in your browser settings.
-            </p>
-
-            <h3 className="font-sans-main font-black text-lg uppercase tracking-tight text-[#251f18] mt-8 mb-3">
-              Unsubscribe & access
-            </h3>
-            <p className="mb-6">
-              You can unsubscribe from our newsletter at any time via the link in every email. To request access to or deletion of your data, contact us at kyle@newcastledigest.com.
-            </p>
-
-            <h3 className="font-sans-main font-black text-lg uppercase tracking-tight text-[#251f18] mt-8 mb-3">
-              Changes
-            </h3>
-            <p>
-              We may update this policy from time to time. Continued use of our services after changes constitutes acceptance of the updated policy. Last updated: {new Date().toLocaleDateString('en-AU', { year: 'numeric', month: 'long', day: 'numeric' })}.
-            </p>
-          </div>
+          <PrivacyPolicy />
 
           {/* Terms of Use */}
           <div className="pt-8 border-t border-[#251f18]/10">

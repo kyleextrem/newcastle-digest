@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { openConsentPreferences } from '@/lib/consent';
 import { INSTAGRAM_URL } from '@/lib/site';
 
 const FOOTER_LINKS_PUBLISHING = [
@@ -107,6 +108,13 @@ export const Footer: React.FC = () => {
             <Link href="/privacy" className="font-mono-main text-[10px] uppercase tracking-[0.2em] opacity-40 hover:text-[#849bff] transition-colors">
               Privacy & Terms
             </Link>
+            <button
+              type="button"
+              onClick={openConsentPreferences}
+              className="font-mono-main text-[10px] uppercase tracking-[0.2em] opacity-40 hover:text-[#849bff] transition-colors"
+            >
+              Cookie preferences
+            </button>
           </div>
         </div>
       </div>
