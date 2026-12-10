@@ -1,5 +1,6 @@
 import { SITE_NAME, SITE_URL } from '@/lib/site';
 import { formatAudCents } from '@/lib/shop-display';
+import { formatEditorialDateTime } from '@/lib/editorial-dates';
 
 export const DEFAULT_SHOP_EMAIL_FROM = 'Newcastle Digest <notifications@newcastledigest.com>';
 export const SHOP_EMAIL_LOGO_URL = `${SITE_URL}/nd-logo.png`;
@@ -16,7 +17,7 @@ const PAID_ORDER_STATUSES = new Set([
 ]);
 const PAID_PAYMENT_STATUSES = new Set(['paid', 'partially_refunded', 'refunded']);
 
-export type ShopEmailType = 'order_confirmation' | 'dispatch';
+export type ShopEmailType = 'order_confirmation' | 'dispatch' | 'owner_notification';
 
 export type ShopEmailLine = {
   name: string;
@@ -43,6 +44,13 @@ export type ShopOrderEmailContent = {
   address: ShopEmailAddress;
   carrier: string | null;
   trackingNumber: string | null;
+};
+
+export type ShopOwnerNotificationContent = ShopOrderEmailContent & {
+  orderId: string;
+  customerEmail: string;
+  createdAt: Date;
+  paymentIntentId: string | null;
 };
 
 export function shopOrderIsConfirmedPaid(
@@ -122,7 +130,7 @@ export function formatShopAddress(address: ShopEmailAddress): string {
 
 export function buildShopOrderEmail(
   type: ShopEmailType,
-  content: ShopOrderEmailContent,
+  content: ShopOrderEmailContent | ShopOwnerNotificationContent,
 ): { subject: string; html: string; text: string } {
   switch (type) {
     case 'order_confirmation':
@@ -159,11 +167,67 @@ export function buildShopOrderEmail(
           type,
         }),
       };
+    case 'owner_notification':
+      return buildOwnerNotificationEmail(content as ShopOwnerNotificationContent);
     default: {
       const exhaustive: never = type;
       return exhaustive;
     }
   }
+}
+
+function buildOwnerNotificationEmail(
+  content: ShopOwnerNotificationContent,
+): { subject: string; html: string; text: string } {
+  const itemSummary = content.lines.length === 1 
+    ? content.lines[0].name 
+    : `${content.lines.length} items`;
+  const subject = `New shop order: ${itemSummary} - ${formatAudCents(content.totalCents)}`;
+  
+  const dateTime = formatEditorialDateTime(content.createdAt.toISOString());
+  const stripeDashboardLink = content.paymentIntentId
+    ? `https://dashboard.stripe.com/payments/${content.paymentIntentId}`
+    : null;
+  
+  const lines = [
+    'New Newcastle Digest shop order',
+    '',
+    `Order ID: ${content.orderId}`,
+    `Order Number: ${content.orderNumber}`,
+    `Date/Time: ${dateTime} (Australia/Sydney)`,
+    '',
+    `Customer: ${content.customerName}`,
+    `Email: ${content.customerEmail}`,
+    '',
+    'Items:',
+    ...content.lines.map(
+      (line) =>
+        `  ${line.name} × ${line.quantity} @ ${formatAudCents(line.unitPriceCents)} = ${formatAudCents(line.quantity * line.unitPriceCents)}`,
+    ),
+    '',
+    content.shippingCents > 0
+      ? `Shipping: ${formatAudCents(content.shippingCents)}`
+      : 'Shipping: Free',
+    `Total: ${formatAudCents(content.totalCents)} AUD`,
+    '',
+    'Shipping Address:',
+    formatShopAddress(content.address),
+  ];
+  
+  if (stripeDashboardLink) {
+    lines.push('', `Stripe Dashboard: ${stripeDashboardLink}`);
+  }
+  
+  const text = lines.join('\n');
+  const html = lines.map((line) => {
+    if (line === '') return '<br>';
+    if (line.startsWith('  ')) {
+      return `<p style="margin:4px 0;padding-left:16px;">${escapeHtml(line.trim())}</p>`;
+    }
+    return `<p style="margin:8px 0;">${escapeHtml(line)}</p>`;
+  }).join('');
+  
+  return { subject, text, html };
 }
 
 function renderEmailHtml(input: {

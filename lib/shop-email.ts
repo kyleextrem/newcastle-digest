@@ -13,7 +13,9 @@ import {
   shopTrackingLabel,
   type ShopEmailType,
   type ShopOrderEmailContent,
+  type ShopOwnerNotificationContent,
 } from '@/lib/shop-email-content';
+import { parseAdminEmails } from '@/lib/shop-admin-policy';
 
 const RESEND_API = 'https://api.resend.com/emails';
 const SEND_TIMEOUT_MS = 8_000;
@@ -72,6 +74,54 @@ export async function sendShopDispatchEmail(
   });
   if (result.status === 'failed') {
     logShopDatabaseError('Shop dispatch email failed', new Error(result.reason ?? 'Email failed'));
+  }
+}
+
+export async function sendShopOwnerNotification(orderId: string): Promise<void> {
+  try {
+    const recipients = parseAdminEmails(process.env.SHOP_ADMIN_EMAILS);
+    if (recipients.length === 0) {
+      logShopDatabaseError(
+        'Shop owner notification skipped',
+        new Error('SHOP_ADMIN_EMAILS is not configured'),
+      );
+      return;
+    }
+
+    if (!isShopEmailConfigured()) {
+      logShopDatabaseError(
+        'Shop owner notification skipped',
+        new Error('RESEND_API_KEY is not configured'),
+      );
+      return;
+    }
+
+    const order = await transaction((sql) => loadShopOwnerNotificationOrder(sql, orderId));
+    if (!order) {
+      logShopDatabaseError('Shop owner notification skipped', new Error('Order not found'));
+      return;
+    }
+
+    if (!shopOrderIsConfirmedPaid(order.orderStatus, order.paymentStatus)) {
+      logShopDatabaseError('Shop owner notification skipped', new Error('Order is not paid'));
+      return;
+    }
+
+    const message = buildShopOrderEmail('owner_notification', order);
+    const email: ShopOutboundEmail = {
+      to: recipients.join(','),
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+      idempotencyKey: `shop-owner-notification-${orderId}`,
+    };
+
+    const result = await sendWithResend(email);
+    if (!result.ok) {
+      logShopDatabaseError('Shop owner notification failed', new Error(result.error));
+    }
+  } catch (error) {
+    logShopDatabaseError('Shop owner notification failed', error);
   }
 }
 
@@ -478,6 +528,8 @@ function shopEmailIdempotencyKey(
       return `shop-order-confirmation-${orderId}`;
     case 'dispatch':
       return `shop-dispatch-${shipmentId ?? orderId}`;
+    case 'owner_notification':
+      return `shop-owner-notification-${orderId}`;
     default: {
       const exhaustive: never = type;
       return exhaustive;
@@ -493,6 +545,90 @@ function isPermanentEmailError(error: string): boolean {
     lower.includes('missing') ||
     lower.includes('validation')
   );
+}
+
+async function loadShopOwnerNotificationOrder(
+  sql: Sql,
+  orderId: string,
+): Promise<(ShopOwnerNotificationContent & { orderStatus: string; paymentStatus: string | null }) | null> {
+  const result = await sql<Record<string, unknown>>(
+    `
+      select
+        o.id,
+        o.order_number::text as order_number,
+        o.status,
+        o.customer_name,
+        o.customer_email,
+        o.subtotal_cents,
+        o.shipping_cents,
+        o.total_cents,
+        o.ship_name,
+        o.ship_line1,
+        o.ship_line2,
+        o.ship_city,
+        o.ship_state,
+        o.ship_postcode,
+        o.ship_country,
+        o.created_at,
+        p.status as payment_status,
+        p.stripe_payment_intent_id
+      from orders o
+      left join payments p
+        on p.order_id = o.id
+       and p.status <> 'failed'
+      where o.id = $1
+      limit 1
+    `,
+    [orderId],
+  );
+  const row = result.rows[0];
+  if (!row) {
+    return null;
+  }
+
+  const items = await sql<{
+    product_name: string;
+    variant_name: string;
+    quantity: number;
+    unit_price_cents: number;
+  }>(
+    `
+      select product_name, variant_name, quantity, unit_price_cents
+      from order_items
+      where order_id = $1
+      order by created_at, id
+    `,
+    [orderId],
+  );
+
+  return {
+    orderId: String(row.id),
+    orderNumber: readCount(row.order_number),
+    orderStatus: String(row.status),
+    paymentStatus: typeof row.payment_status === 'string' ? row.payment_status : null,
+    customerName: String(row.customer_name ?? ''),
+    customerEmail: String(row.customer_email ?? ''),
+    createdAt: row.created_at instanceof Date ? row.created_at : new Date(String(row.created_at)),
+    paymentIntentId: typeof row.stripe_payment_intent_id === 'string' ? row.stripe_payment_intent_id : null,
+    lines: items.rows.map((item) => ({
+      name: lineDisplayName(item.product_name, item.variant_name),
+      quantity: readCount(item.quantity),
+      unitPriceCents: readCount(item.unit_price_cents),
+    })),
+    shippingCents: readCount(row.shipping_cents),
+    totalCents: readCount(row.total_cents),
+    address: {
+      name: String(row.ship_name ?? ''),
+      line1: String(row.ship_line1 ?? ''),
+      line2: String(row.ship_line2 ?? ''),
+      city: String(row.ship_city ?? ''),
+      state: String(row.ship_state ?? ''),
+      postcode: String(row.ship_postcode ?? ''),
+      country: String(row.ship_country ?? ''),
+    },
+    carrier: null,
+    trackingNumber: null,
+  };
 }
 
 function readCount(value: unknown): number {
