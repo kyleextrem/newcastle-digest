@@ -25,7 +25,7 @@ import {
   reserveShopCart,
 } from '@/lib/shop-checkout-order';
 import { transaction } from '@/lib/db';
-import { sendShopOrderConfirmation } from '@/lib/shop-email';
+import { sendShopOrderConfirmation, sendShopOwnerNotification } from '@/lib/shop-email';
 import { logShopDatabaseError } from '@/lib/shop-log';
 
 export async function startShopCheckout(cart: unknown, origin: string): Promise<{ url: string }> {
@@ -129,6 +129,7 @@ export async function processShopStripeEvent(event: Stripe.Event): Promise<void>
 
   if (confirmation.ready) {
     await sendShopOrderConfirmation(confirmation.orderId, confirmation.createIfMissing);
+    await sendShopOwnerNotification(confirmation.orderId);
   }
 }
 
