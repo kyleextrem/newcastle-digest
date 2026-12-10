@@ -74,6 +74,7 @@ export function GoogleAnalytics() {
               path === '/getaways' || path.indexOf('/getaways/') === 0 ? 'getaways' :
               path === '/journal' || path.indexOf('/journal/') === 0 ? 'journal' :
               path === '/work' || path.indexOf('/work/') === 0 ? 'work' :
+              path === '/advertise' || path.indexOf('/advertise/') === 0 ? 'advertise' :
               undefined;
             var config = {
               page_location: sanitizeLocation(window.location.href),

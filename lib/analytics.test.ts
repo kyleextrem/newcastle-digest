@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
   contentGroupForPath,
+  META_ADVERTISING_ENQUIRY_EVENT,
   sanitizePageLocation,
+  trackAdvertisingEnquirySuccess,
   trackGetawaysBookingClick,
   trackGetawaysCategorySelect,
   trackGetawaysDestinationClick,
@@ -12,6 +14,7 @@ import {
   trackGetawaysFlightDestinationClick,
   trackGetawaysLocalDiscoveryClick,
   trackGetawaysTransportModeSelect,
+  trackMetaAdvertisingEnquiry,
   trackSponsorClick,
   trackSponsorImpression,
 } from './analytics'
@@ -136,13 +139,91 @@ describe('sponsorship analytics events', () => {
 })
 
 describe('contentGroupForPath', () => {
-  it('maps Getaways, Journal and Work paths to stable content groups', () => {
+  it('maps Getaways, Journal, Work and Advertise paths to stable content groups', () => {
     assert.equal(contentGroupForPath('/getaways'), 'getaways')
     assert.equal(contentGroupForPath('/getaways/hunter-valley-weekend-from-newcastle'), 'getaways')
     assert.equal(contentGroupForPath('/journal'), 'journal')
     assert.equal(contentGroupForPath('/journal/newcastle-markets-guide'), 'journal')
     assert.equal(contentGroupForPath('/work'), 'work')
+    assert.equal(contentGroupForPath('/advertise'), 'advertise')
     assert.equal(contentGroupForPath('/'), undefined)
+  })
+})
+
+describe('advertising enquiry conversion tracking', () => {
+  const gaEvents: Array<{ name: string; params?: Record<string, unknown> }> = []
+  const metaEvents: Array<{ method: string; name: string; params?: Record<string, unknown> }> = []
+
+  afterEach(() => {
+    gaEvents.length = 0
+    metaEvents.length = 0
+    // @ts-expect-error test cleanup
+    delete globalThis.window
+    // @ts-expect-error test cleanup
+    delete globalThis.document
+  })
+
+  function installWindow(cookie: string) {
+    // @ts-expect-error test shim
+    globalThis.document = { cookie }
+    // @ts-expect-error test shim
+    globalThis.window = {
+      dataLayer: [],
+      gtag(...args: unknown[]) {
+        if (args[0] === 'event') {
+          gaEvents.push({
+            name: String(args[1]),
+            params: args[2] as Record<string, unknown> | undefined,
+          })
+        }
+      },
+      fbq(...args: unknown[]) {
+        metaEvents.push({
+          method: String(args[0]),
+          name: String(args[1]),
+          params: args[2] as Record<string, unknown> | undefined,
+        })
+      },
+    }
+  }
+
+  it('fires GA4 and Meta AdvertisingEnquiry after a successful enquiry with both consents', () => {
+    installWindow('nd_consent=1%3A1%3A1%3A1796630000')
+    trackAdvertisingEnquirySuccess({
+      product_id: 'unsure',
+      social_plus: false,
+      source: 'advertise',
+    })
+
+    assert.equal(gaEvents.length, 1)
+    assert.equal(gaEvents[0]?.name, 'advertising_enquiry_success')
+    assert.equal(gaEvents[0]?.params?.source, 'advertise')
+    assert.equal(gaEvents[0]?.params?.product_id, 'unsure')
+    assert.equal(Object.keys(gaEvents[0]?.params ?? {}).includes('email'), false)
+
+    assert.equal(metaEvents.length, 1)
+    assert.equal(metaEvents[0]?.method, 'trackCustom')
+    assert.equal(metaEvents[0]?.name, META_ADVERTISING_ENQUIRY_EVENT)
+    assert.equal(metaEvents[0]?.params?.content_name, 'unsure')
+    assert.equal(metaEvents[0]?.params?.content_category, 'advertise')
+  })
+
+  it('does not fire Meta AdvertisingEnquiry without advertising consent', () => {
+    installWindow('nd_consent=1%3A1%3A0%3A1796630000')
+    trackMetaAdvertisingEnquiry({ product_id: 'unsure', source: 'advertise' })
+    assert.equal(metaEvents.length, 0)
+  })
+
+  it('still records GA4 enquiry success without advertising consent', () => {
+    installWindow('nd_consent=1%3A1%3A0%3A1796630000')
+    trackAdvertisingEnquirySuccess({
+      product_id: 'newsletter-feature',
+      social_plus: false,
+      source: 'work',
+    })
+    assert.equal(gaEvents.length, 1)
+    assert.equal(gaEvents[0]?.name, 'advertising_enquiry_success')
+    assert.equal(metaEvents.length, 0)
   })
 })
 

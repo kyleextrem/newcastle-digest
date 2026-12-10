@@ -9,7 +9,9 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const isThankYou = pathname === '/thank-you';
+  const isAdvertise = pathname === '/advertise';
   const isStudio = pathname?.startsWith('/studio');
+  const hideChrome = isThankYou || isAdvertise;
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
@@ -33,11 +35,11 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen font-sans-main flex flex-col overflow-x-hidden bg-[#faf9f6]">
-      {!isThankYou && <Navbar scrolled={scrolled} pathname={pathname} />}
-      <main className={isThankYou ? 'flex-grow' : 'flex-grow pt-20 md:pt-24'}>
+      {!hideChrome && <Navbar scrolled={scrolled} pathname={pathname} />}
+      <main className={hideChrome ? 'flex-grow' : 'flex-grow pt-20 md:pt-24'}>
         {children}
       </main>
-      {!isThankYou && <Footer />}
+      {!hideChrome && <Footer />}
     </div>
   );
 }

@@ -9,11 +9,11 @@ import {
   isGuideSponsorshipPackage,
   packageLabel,
   socialPlusAvailability,
+  type AdvertisingEnquirySource,
   type AdvertisingPackage,
 } from '@/lib/advertising';
 import { trackAdvertisingEnquirySuccess } from '@/lib/analytics';
-
-type EnquirySource = 'work' | 'contact';
+import { captureEnquiryAttribution, readEnquiryAttribution } from '@/lib/enquiry-attribution';
 
 type FormStatus = 'idle' | 'submitting' | 'success' | 'error';
 
@@ -27,37 +27,51 @@ export function AdvertisingEnquiryForm({
   initialPackage = 'unsure',
   initialSocialPlus = false,
   idPrefix,
+  variant = 'full',
   onSuccess,
   onPackageChange,
 }: {
-  source: EnquirySource;
+  source: AdvertisingEnquirySource;
   initialPackage?: AdvertisingPackage;
   initialSocialPlus?: boolean;
   idPrefix: string;
+  variant?: 'full' | 'simplified';
   onSuccess?: () => void;
   onPackageChange?: (packageId: AdvertisingPackage) => void;
 }) {
-  const [packageId, setPackageId] = useState<AdvertisingPackage>(initialPackage);
+  const simplified = variant === 'simplified';
+  const [packageId, setPackageId] = useState<AdvertisingPackage>(simplified ? 'unsure' : initialPackage);
   const [additionalInterests, setAdditionalInterests] = useState<AdvertisingPackage[]>([]);
-  const [socialPlus, setSocialPlus] = useState(initialSocialPlus);
+  const [socialPlus, setSocialPlus] = useState(simplified ? false : initialSocialPlus);
   const [status, setStatus] = useState<FormStatus>('idle');
   const [error, setError] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
   const socialPlusOffer = socialPlusAvailability(packageId);
-  const showGuideInterest = isGuideSponsorshipPackage(packageId);
+  const showGuideInterest = !simplified && isGuideSponsorshipPackage(packageId);
 
   useEffect(() => {
+    captureEnquiryAttribution();
+  }, []);
+
+  useEffect(() => {
+    if (simplified) {
+      setPackageId('unsure');
+      setSocialPlus(false);
+      setAdditionalInterests([]);
+      return;
+    }
     setPackageId(initialPackage);
     setSocialPlus(initialSocialPlus);
     setAdditionalInterests((current) => current.filter((id) => id !== initialPackage));
     onPackageChange?.(initialPackage);
-  }, [initialPackage, initialSocialPlus, onPackageChange]);
+  }, [initialPackage, initialSocialPlus, onPackageChange, simplified]);
 
   useEffect(() => {
+    if (simplified) return;
     if (socialPlusOffer !== 'addon' && socialPlus) {
       setSocialPlus(false);
     }
-  }, [socialPlusOffer, socialPlus]);
+  }, [socialPlusOffer, socialPlus, simplified]);
 
   function selectPackage(next: AdvertisingPackage) {
     setPackageId(next);
@@ -82,6 +96,10 @@ export function AdvertisingEnquiryForm({
     setStatus('submitting');
     setError('');
 
+    const submittedPackageId = simplified ? 'unsure' : packageId;
+    const submittedSocialPlus = simplified ? false : socialPlusOffer === 'addon' ? socialPlus : false;
+    const submittedInterests = simplified ? [] : additionalInterests;
+
     try {
       const response = await fetch('/api/advertising/enquiry', {
         method: 'POST',
@@ -91,12 +109,13 @@ export function AdvertisingEnquiryForm({
           email: data.get('email'),
           businessName: data.get('businessName'),
           goal: data.get('goal'),
-          packageId: data.get('packageId'),
-          socialPlus: socialPlusOffer === 'addon' ? socialPlus : false,
-          additionalInterests,
+          packageId: submittedPackageId,
+          socialPlus: submittedSocialPlus,
+          additionalInterests: submittedInterests,
           guideInterest: showGuideInterest ? data.get('guideInterest') : '',
           details: data.get('details'),
           source,
+          attribution: readEnquiryAttribution(),
           companyWebsite: data.get('companyWebsite'),
         }),
       });
@@ -108,10 +127,10 @@ export function AdvertisingEnquiryForm({
       }
       setStatus('success');
       trackAdvertisingEnquirySuccess({
-        product_id: packageId,
-        social_plus: socialPlusOffer === 'addon' ? socialPlus : false,
+        product_id: submittedPackageId,
+        social_plus: submittedSocialPlus,
         source,
-        additional_interests: additionalInterests.join(',') || undefined,
+        additional_interests: submittedInterests.join(',') || undefined,
       });
       form.reset();
       onSuccess?.();
@@ -137,36 +156,47 @@ export function AdvertisingEnquiryForm({
       <Field id={`${idPrefix}-name`} label="Your name" required>
         <input id={`${idPrefix}-name`} name="name" type="text" autoComplete="name" required maxLength={100} className={INPUT_CLASS} />
       </Field>
+      {simplified ? (
+        <Field id={`${idPrefix}-business`} label="Business name" required>
+          <input id={`${idPrefix}-business`} name="businessName" type="text" autoComplete="organization" required maxLength={120} className={INPUT_CLASS} />
+        </Field>
+      ) : null}
       <Field id={`${idPrefix}-email`} label="Email address" required>
         <input id={`${idPrefix}-email`} name="email" type="email" autoComplete="email" required maxLength={254} className={INPUT_CLASS} />
       </Field>
-      <Field id={`${idPrefix}-business`} label="Business name" required>
-        <input id={`${idPrefix}-business`} name="businessName" type="text" autoComplete="organization" required maxLength={120} className={INPUT_CLASS} />
-      </Field>
-      <Field id={`${idPrefix}-package`} label="Advertising option" required>
-        <select
-          id={`${idPrefix}-package`}
-          name="packageId"
-          required
-          value={packageId}
-          onChange={(event) => {
-            const value = event.target.value;
-            if (isAdvertisingPackage(value)) selectPackage(value);
-          }}
-          className={SELECT_CLASS}
-        >
-          {ENQUIRY_PRODUCT_GROUPS.map((group) => (
-            <optgroup key={group.id} label={group.label}>
-              {group.options.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.formLabel}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </Field>
-      {packageId === 'community-mailer' ? (
+      {!simplified ? (
+        <Field id={`${idPrefix}-business`} label="Business name" required>
+          <input id={`${idPrefix}-business`} name="businessName" type="text" autoComplete="organization" required maxLength={120} className={INPUT_CLASS} />
+        </Field>
+      ) : null}
+      {!simplified ? (
+        <Field id={`${idPrefix}-package`} label="Advertising option" required>
+          <select
+            id={`${idPrefix}-package`}
+            name="packageId"
+            required
+            value={packageId}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (isAdvertisingPackage(value)) selectPackage(value);
+            }}
+            className={SELECT_CLASS}
+          >
+            {ENQUIRY_PRODUCT_GROUPS.map((group) => (
+              <optgroup key={group.id} label={group.label}>
+                {group.options.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.formLabel}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </Field>
+      ) : (
+        <input type="hidden" name="packageId" value="unsure" />
+      )}
+      {!simplified && packageId === 'community-mailer' ? (
         <p className="rounded-2xl border border-[#251f18]/10 bg-white px-4 py-3 font-sans-main text-sm leading-relaxed text-[#251f18]/75">
           This enquiry registers interest in a future community mailer. It is not a confirmed advertising booking.
         </p>
@@ -185,35 +215,43 @@ export function AdvertisingEnquiryForm({
       ) : null}
       <fieldset className="space-y-3">
         <legend className="font-sans-main text-sm font-bold text-[#251f18]">
-          What would you like to promote? <span className="text-[#849bff]">Required</span>
+          {simplified ? 'What are you looking to promote?' : 'What would you like to promote?'}{' '}
+          <span className="text-[#849bff]">Required</span>
         </legend>
-        <div className="grid gap-2">
+        <div className={simplified ? 'grid gap-2 sm:grid-cols-2' : 'grid gap-2'}>
           {PROMOTION_GOALS.map((goal) => (
-            <label key={goal} className="flex items-center gap-3 rounded-2xl border border-[#251f18]/10 bg-white px-4 py-3 font-sans-main text-base text-[#251f18] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#849bff]">
+            <label
+              key={goal}
+              className="flex items-center gap-3 rounded-2xl border border-[#251f18]/10 bg-white px-4 py-3 font-sans-main text-base text-[#251f18] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#849bff]"
+            >
               <input type="radio" name="goal" value={goal} required className="h-4 w-4 accent-[#251f18]" />
               {goalLabel(goal)}
             </label>
           ))}
         </div>
       </fieldset>
-      <SocialPlusField
-        offer={socialPlusOffer}
-        packageId={packageId}
-        checked={socialPlus}
-        onChange={setSocialPlus}
-      />
-      <AdditionalInterestsField
-        packageId={packageId}
-        selected={additionalInterests}
-        onToggle={toggleAdditionalInterest}
-      />
+      {!simplified ? (
+        <SocialPlusField
+          offer={socialPlusOffer}
+          packageId={packageId}
+          checked={socialPlus}
+          onChange={setSocialPlus}
+        />
+      ) : null}
+      {!simplified ? (
+        <AdditionalInterestsField
+          packageId={packageId}
+          selected={additionalInterests}
+          onToggle={toggleAdditionalInterest}
+        />
+      ) : null}
       <Field id={`${idPrefix}-details`} label="Additional details">
         <textarea
           id={`${idPrefix}-details`}
           name="details"
-          rows={4}
+          rows={simplified ? 3 : 4}
           maxLength={2000}
-          placeholder="Optional. A sentence or two is enough."
+          placeholder={simplified ? 'Optional. Timing, budget range or anything else we should know.' : 'Optional. A sentence or two is enough.'}
           className={INPUT_CLASS}
         />
       </Field>
@@ -231,10 +269,12 @@ export function AdvertisingEnquiryForm({
         disabled={status === 'submitting'}
         className="inline-flex w-full items-center justify-center rounded-full bg-[#251f18] px-6 py-4 font-mono-main text-[10px] uppercase tracking-widest text-white transition-colors hover:bg-[#849bff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#849bff] disabled:cursor-wait disabled:opacity-70 sm:w-auto"
       >
-        {status === 'submitting' ? 'Sending' : 'Send enquiry'}
+        {status === 'submitting' ? 'Sending' : simplified ? 'Enquire about advertising' : 'Send enquiry'}
       </button>
       <p className="font-sans-main text-sm leading-relaxed text-[#251f18]/60">
-        No call and no payment to enquire. We reply by email.
+        {simplified
+          ? "No obligation. No payment required. We'll review your enquiry and respond by email."
+          : 'No call and no payment to enquire. We reply by email.'}
       </p>
     </form>
   );
@@ -248,7 +288,7 @@ export function AdvertisingEnquiryModal({
   onClose,
 }: {
   open: boolean;
-  source: EnquirySource;
+  source: AdvertisingEnquirySource;
   packageId: AdvertisingPackage;
   initialSocialPlus?: boolean;
   onClose: () => void;

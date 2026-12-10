@@ -37,6 +37,20 @@ export const PROMOTION_GOALS = ['opening', 'offer', 'visibility', 'event', 'othe
 
 export type PromotionGoal = (typeof PROMOTION_GOALS)[number];
 
+export const ADVERTISING_ENQUIRY_SOURCES = ['work', 'contact', 'advertise'] as const;
+
+export type AdvertisingEnquirySource = (typeof ADVERTISING_ENQUIRY_SOURCES)[number];
+
+export type AdvertisingEnquiryAttribution = {
+  utmSource: string;
+  utmMedium: string;
+  utmCampaign: string;
+  utmContent: string;
+  utmTerm: string;
+  landingPage: string;
+  referrer: string;
+};
+
 export type AdvertisingEnquiryInput = {
   name: string;
   email: string;
@@ -47,7 +61,8 @@ export type AdvertisingEnquiryInput = {
   additionalInterests: AdvertisingPackage[];
   guideInterest: string;
   details: string;
-  source: 'work' | 'contact';
+  source: AdvertisingEnquirySource;
+  attribution: AdvertisingEnquiryAttribution;
 };
 
 /** Flip to false when the three founding Getaways partners are confirmed. */
@@ -588,11 +603,11 @@ export function goalLabel(goal: PromotionGoal): string {
     case 'opening':
       return 'A new opening or launch';
     case 'offer':
-      return 'A product, menu or offer';
+      return 'A product, service or offer';
     case 'visibility':
-      return 'Staying in front of locals';
+      return 'Ongoing brand awareness';
     case 'event':
-      return 'An event';
+      return 'An upcoming event';
     case 'other':
       return 'Something else';
     default: {
@@ -600,6 +615,22 @@ export function goalLabel(goal: PromotionGoal): string {
       return unreachable;
     }
   }
+}
+
+export function isAdvertisingEnquirySource(value: string): value is AdvertisingEnquirySource {
+  return (ADVERTISING_ENQUIRY_SOURCES as readonly string[]).includes(value);
+}
+
+export function emptyAdvertisingEnquiryAttribution(): AdvertisingEnquiryAttribution {
+  return {
+    utmSource: '',
+    utmMedium: '',
+    utmCampaign: '',
+    utmContent: '',
+    utmTerm: '',
+    landingPage: '',
+    referrer: '',
+  };
 }
 
 export function firstNameFrom(name: string): string {
@@ -625,6 +656,7 @@ export function validateAdvertisingEnquiry(
   const source = readString(body.source);
   const socialPlus = readSocialPlus(body.socialPlus);
   const additionalInterests = readAdditionalInterests(body.additionalInterests);
+  const attribution = readAttribution(body.attribution);
 
   if (!name || !email || !businessName || !goal || !packageId) {
     return { ok: false, error: 'Name, email, business name and what you want to promote are required.' };
@@ -660,7 +692,7 @@ export function validateAdvertisingEnquiry(
     return { ok: false, error: 'Additional interests should not repeat the selected advertising option.' };
   }
 
-  if (source !== 'work' && source !== 'contact') {
+  if (!isAdvertisingEnquirySource(source)) {
     return { ok: false, error: 'Check the form and try again.' };
   }
 
@@ -689,6 +721,7 @@ export function validateAdvertisingEnquiry(
       guideInterest: isGuideSponsorshipPackage(packageId) ? guideInterest : '',
       details,
       source,
+      attribution,
     },
   };
 }
@@ -719,4 +752,24 @@ function readAdditionalInterests(value: unknown): AdvertisingPackage[] | null {
     if (!interests.includes(item)) interests.push(item);
   }
   return interests;
+}
+
+function readAttribution(value: unknown): AdvertisingEnquiryAttribution {
+  const empty = emptyAdvertisingEnquiryAttribution();
+  if (value === undefined || value === null) return empty;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return empty;
+  const body = value as Record<string, unknown>;
+  return {
+    utmSource: readAttributionField(body.utmSource, 200),
+    utmMedium: readAttributionField(body.utmMedium, 200),
+    utmCampaign: readAttributionField(body.utmCampaign, 200),
+    utmContent: readAttributionField(body.utmContent, 200),
+    utmTerm: readAttributionField(body.utmTerm, 200),
+    landingPage: readAttributionField(body.landingPage, 500),
+    referrer: readAttributionField(body.referrer, 500),
+  };
+}
+
+function readAttributionField(value: unknown, max: number): string {
+  return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }

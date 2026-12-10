@@ -44,6 +44,15 @@ const validEnquiry = {
   guideInterest: '',
   details: 'Opening on Beaumont Street.',
   source: 'work' as const,
+  attribution: {
+    utmSource: '',
+    utmMedium: '',
+    utmCampaign: '',
+    utmContent: '',
+    utmTerm: '',
+    landingPage: '',
+    referrer: '',
+  },
 };
 
 describe('advertising enquiry validation', () => {
@@ -199,6 +208,40 @@ describe('advertising enquiry validation', () => {
     });
     assert.equal(result.ok, false);
   });
+
+  it('accepts advertise as an enquiry source and captures attribution', () => {
+    const result = advertising.validateAdvertisingEnquiry({
+      ...validEnquiry,
+      source: 'advertise',
+      packageId: 'unsure',
+      attribution: {
+        utmSource: 'facebook',
+        utmMedium: 'paid',
+        utmCampaign: 'newcastle-advertisers',
+        utmContent: 'carousel-a',
+        utmTerm: '',
+        landingPage: '/advertise?utm_source=facebook',
+        referrer: 'https://www.facebook.com/',
+      },
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.enquiry.source, 'advertise');
+      assert.equal(result.enquiry.packageId, 'unsure');
+      assert.equal(result.enquiry.attribution.utmSource, 'facebook');
+      assert.equal(result.enquiry.attribution.utmCampaign, 'newcastle-advertisers');
+    }
+  });
+
+  it('defaults missing attribution to empty fields', () => {
+    const { attribution: _attribution, ...withoutAttribution } = validEnquiry;
+    const result = advertising.validateAdvertisingEnquiry(withoutAttribution);
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.enquiry.attribution.utmSource, '');
+      assert.equal(result.enquiry.attribution.landingPage, '');
+    }
+  });
 });
 
 describe('advertising acknowledgement', () => {
@@ -316,6 +359,30 @@ describe('internal notification', () => {
     assert.match(email.text, /Additional interests: Getaways Founding Partner/);
     assert.match(email.text, /Guide interest: Gig Guide/);
   });
+
+  it('includes advertise source and campaign attribution in the operator notification', () => {
+    const email = enquiry.internalNotificationEmail(
+      {
+        ...validEnquiry,
+        source: 'advertise',
+        packageId: 'unsure',
+        attribution: {
+          utmSource: 'facebook',
+          utmMedium: 'paid',
+          utmCampaign: 'newcastle-advertisers',
+          utmContent: 'hero',
+          utmTerm: '',
+          landingPage: '/advertise?utm_source=facebook&utm_medium=paid',
+          referrer: 'https://www.facebook.com/',
+        },
+      },
+      null,
+    );
+    assert.match(email.text, /Page: \/advertise/);
+    assert.match(email.text, /utm_source: facebook/);
+    assert.match(email.text, /utm_campaign: newcastle-advertisers/);
+    assert.match(email.text, /Landing page: \/advertise\?utm_source=facebook&utm_medium=paid/);
+  });
 });
 
 describe('submitAdvertisingEnquiry', () => {
@@ -339,6 +406,44 @@ describe('submitAdvertisingEnquiry', () => {
     assert.match(description, /Option: Newsletter Feature/);
     assert.match(description, /Social\+: Requested \(\+\$150\)/);
     assert.equal(description.includes('Social+ —'), false);
+  });
+
+  it('writes campaign attribution into the HubSpot deal description', async () => {
+    let description = '';
+    const result = await enquiry.submitAdvertisingEnquiry(
+      {
+        ...validEnquiry,
+        source: 'advertise',
+        packageId: 'unsure',
+        attribution: {
+          utmSource: 'facebook',
+          utmMedium: 'paid',
+          utmCampaign: 'newcastle-advertisers',
+          utmContent: 'carousel-a',
+          utmTerm: '',
+          landingPage: '/advertise?utm_source=facebook&utm_medium=paid',
+          referrer: 'https://www.facebook.com/',
+        },
+      },
+      { HUBSPOT_ACCESS_TOKEN: 'token', RESEND_API_KEY: 're_test', SHOP_ADMIN_EMAILS: 'kyle@newcastledigest.com' },
+      async (input, init) => {
+        const url = String(input);
+        if (url.endsWith('/crm/v3/objects/deals')) {
+          description = JSON.parse(String(init?.body)).properties.description;
+          return json({ id: 'deal-attr-1' });
+        }
+        if (url.endsWith('/account-info/v3/details')) return json({ portalId: 24601 });
+        if (url === 'https://api.resend.com/emails') return json({ id: 'email-1' });
+        return savedEnquiry(url, init);
+      },
+    );
+    assert.deepEqual(result, { ok: true });
+    assert.match(description, /Page: \/advertise/);
+    assert.match(description, /utm_source: facebook/);
+    assert.match(description, /utm_medium: paid/);
+    assert.match(description, /utm_campaign: newcastle-advertisers/);
+    assert.match(description, /Landing page: \/advertise\?utm_source=facebook&utm_medium=paid/);
+    assert.match(description, /Referrer: https:\/\/www\.facebook\.com\//);
   });
 
   it('creates a deal on the Sponsorships pipeline and only succeeds after email is accepted', async () => {

@@ -45,6 +45,10 @@ export function hasAnalyticsConsent(): boolean {
   return readConsent()?.analytics === true;
 }
 
+export function hasAdvertisingConsent(): boolean {
+  return readConsent()?.advertising === true;
+}
+
 const ANALYTICS_COOKIE_PATTERN = /^(_ga|_gid|_gat)/;
 const ADVERTISING_COOKIE_PATTERN = /^(_fbp|_fbc|_gcl)/;
 

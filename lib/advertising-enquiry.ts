@@ -84,6 +84,8 @@ export function internalNotificationEmail(
     `Promoting: ${goalLabel(enquiry.goal)}`,
     enquiry.guideInterest ? `Guide interest: ${enquiry.guideInterest}` : null,
     `Notes: ${enquiry.details.trim() || 'None'}`,
+    `Page: /${enquiry.source}`,
+    ...attributionLines(enquiry),
     `HubSpot deal: ${dealUrl ?? 'Saved, but the deal link is unavailable.'}`,
   ].filter((line): line is string => line !== null);
   const text = lines.join('\n');
@@ -460,11 +462,25 @@ function dealDescription(enquiry: AdvertisingEnquiryInput): string {
     `Name: ${enquiry.name}`,
     `Email: ${enquiry.email}`,
     `Page: /${enquiry.source}`,
+    ...attributionLines(enquiry),
     enquiry.guideInterest ? `Guide interest: ${enquiry.guideInterest}` : '',
     enquiry.details ? `Details: ${enquiry.details}` : '',
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+function attributionLines(enquiry: AdvertisingEnquiryInput): string[] {
+  const attribution = enquiry.attribution;
+  const lines: string[] = [];
+  if (attribution.utmSource) lines.push(`utm_source: ${attribution.utmSource}`);
+  if (attribution.utmMedium) lines.push(`utm_medium: ${attribution.utmMedium}`);
+  if (attribution.utmCampaign) lines.push(`utm_campaign: ${attribution.utmCampaign}`);
+  if (attribution.utmContent) lines.push(`utm_content: ${attribution.utmContent}`);
+  if (attribution.utmTerm) lines.push(`utm_term: ${attribution.utmTerm}`);
+  if (attribution.landingPage) lines.push(`Landing page: ${attribution.landingPage}`);
+  if (attribution.referrer) lines.push(`Referrer: ${attribution.referrer}`);
+  return lines;
 }
 
 function noteHtml(enquiry: AdvertisingEnquiryInput): string {

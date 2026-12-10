@@ -1,18 +1,26 @@
-import { hasAnalyticsConsent } from './consent';
+import { hasAdvertisingConsent, hasAnalyticsConsent } from './consent';
 
 export const GA_MEASUREMENT_ID =
   process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-XK7000CZS7';
 
+export const META_ADVERTISING_ENQUIRY_EVENT = 'AdvertisingEnquiry';
+
 export type AnalyticsParams = Record<string, string | number | boolean | (() => void) | undefined>;
 
 type Gtag = (...args: unknown[]) => void;
+type Fbq = (...args: unknown[]) => void;
 
 declare global {
   interface Window {
     dataLayer?: unknown[];
     gtag?: Gtag;
+    fbq?: Fbq;
   }
 }
+
+/** Prevents accidental double-fires from the same successful submission. */
+let lastMetaEnquiryKey = '';
+let lastMetaEnquiryAt = 0;
 
 function installGtagStub(): Gtag | null {
   if (typeof window === 'undefined') return null;
@@ -125,6 +133,34 @@ export function trackAdvertisingEnquirySuccess(params: {
   additional_interests?: string;
 }) {
   trackEvent('advertising_enquiry_success', params);
+  trackMetaAdvertisingEnquiry({
+    product_id: params.product_id,
+    source: params.source,
+  });
+}
+
+/**
+ * Dedicated Meta custom conversion for successful advertising enquiries.
+ * Fires only with advertising cookie consent. Never includes PII.
+ */
+export function trackMetaAdvertisingEnquiry(params: {
+  product_id: string;
+  source: string;
+}) {
+  if (typeof window === 'undefined') return;
+  if (!hasAdvertisingConsent()) return;
+  if (typeof window.fbq !== 'function') return;
+
+  const key = `${params.source}:${params.product_id}`;
+  const now = Date.now();
+  if (key === lastMetaEnquiryKey && now - lastMetaEnquiryAt < 3000) return;
+  lastMetaEnquiryKey = key;
+  lastMetaEnquiryAt = now;
+
+  window.fbq('trackCustom', META_ADVERTISING_ENQUIRY_EVENT, {
+    content_name: params.product_id,
+    content_category: params.source,
+  });
 }
 
 export function trackSponsorImpression(params: SponsorTrackingParams) {
@@ -223,5 +259,6 @@ export function contentGroupForPath(pathname: string): string | undefined {
   if (pathname === '/getaways' || pathname.startsWith('/getaways/')) return 'getaways';
   if (pathname === '/journal' || pathname.startsWith('/journal/')) return 'journal';
   if (pathname === '/work' || pathname.startsWith('/work/')) return 'work';
+  if (pathname === '/advertise' || pathname.startsWith('/advertise/')) return 'advertise';
   return undefined;
 }
