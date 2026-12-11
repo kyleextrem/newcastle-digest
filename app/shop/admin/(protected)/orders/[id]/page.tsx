@@ -40,12 +40,23 @@ export default async function ShopAdminOrderPage({ params }: PageProps) {
           <h1 className="font-sans-main text-4xl font-black uppercase tracking-tighter md:text-6xl">
             Order {order.orderNumber}
           </h1>
-          <Link
-            href={`/shop/admin/orders/${order.id}/packing-slip`}
-            className="rounded-full border border-[#251f18] px-5 py-2.5 font-sans-main text-[10px] font-black uppercase tracking-[0.2em]"
-          >
-            Packing slip
-          </Link>
+          <div className="flex gap-2">
+            <a
+              href={`/api/shop/admin/orders/${order.id}/packing-slip.pdf`}
+              download
+              className="rounded-full bg-[#849bff] px-5 py-2.5 font-sans-main text-[10px] font-black uppercase tracking-[0.2em] text-white"
+            >
+              Download packing slip (PDF)
+            </a>
+            <a
+              href={`/api/shop/admin/orders/${order.id}/packing-slip.pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-full border border-[#251f18] px-5 py-2.5 font-sans-main text-[10px] font-black uppercase tracking-[0.2em]"
+            >
+              Open to print
+            </a>
+          </div>
         </div>
 
         <section className="rounded-[24px] bg-white p-5 shadow-[0_8px_40px_-12px_rgba(0,0,0,0.08)] sm:p-8">
