@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PrintButton } from '@/components/shop-admin/PrintButton';
@@ -6,6 +7,11 @@ import { requireShopAdmin } from '@/lib/shop-admin-session';
 import { formatAudCents } from '@/lib/shop-display';
 
 export const dynamic = 'force-dynamic';
+
+const dates = new Intl.DateTimeFormat('en-AU', {
+  dateStyle: 'medium',
+  timeZone: 'Australia/Sydney',
+});
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -21,24 +27,34 @@ export default async function ShopAdminPackingSlipPage({ params }: PageProps) {
 
   return (
     <section className="px-4 pb-16 pt-4 sm:px-6 md:px-8">
-      <div className="container mx-auto max-w-2xl">
-        <div className="mb-8 flex items-center justify-between gap-4 print:hidden">
-          <Link
-            href={`/shop/admin/orders/${order.id}`}
-            className="font-mono-main text-[10px] uppercase tracking-widest text-[#849bff]"
-          >
-            ← Order
-          </Link>
-          <PrintButton />
-        </div>
+        <div className="container mx-auto max-w-2xl">
+          <div className="mb-8 flex items-center justify-between gap-4 print:hidden">
+            <Link
+              href={`/shop/admin/orders/${order.id}`}
+              className="font-mono-main text-[10px] uppercase tracking-widest text-[#849bff]"
+            >
+              ← Order
+            </Link>
+            <PrintButton />
+          </div>
 
-        <p className="font-mono-main text-[10px] uppercase tracking-[0.3em] text-[#849bff]">
-          Newcastle Digest
-        </p>
-        <h1 className="mt-2 font-sans-main text-4xl font-black uppercase tracking-tighter">
-          Packing slip
-        </h1>
-        <p className="mt-2 font-sans-main text-lg font-black">Order {order.orderNumber}</p>
+          <div className="mb-6 flex items-center gap-4">
+            <Image src="/nd-logo.png" alt="Newcastle Digest" width={48} height={48} className="h-12 w-12" />
+            <div>
+              <p className="font-mono-main text-[10px] uppercase tracking-[0.3em] text-[#849bff]">
+                Newcastle Digest
+              </p>
+              <h1 className="mt-1 font-sans-main text-4xl font-black uppercase tracking-tighter">
+                Packing slip
+              </h1>
+            </div>
+          </div>
+          <div className="mb-8">
+            <p className="font-sans-main text-lg font-black">Order {order.orderNumber}</p>
+            <p className="mt-1 font-sans-main text-sm text-[#251f18]/70">
+              {dates.format(new Date(order.createdAt))}
+            </p>
+          </div>
 
         <div className="mt-8 grid gap-8 sm:grid-cols-2">
           <div>
@@ -95,7 +111,7 @@ export default async function ShopAdminPackingSlipPage({ params }: PageProps) {
           Shipping {order.shippingCents > 0 ? formatAudCents(order.shippingCents) : 'free'} · Total{' '}
           {formatAudCents(order.totalCents)}
         </p>
-      </div>
-    </section>
+        </div>
+      </section>
   );
 }
