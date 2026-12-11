@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Packing Slip Print Verification</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    h1 {
+      color: #333;
+    }
+    .checklist {
+      background: white;
+      padding: 24px;
+      border-radius: 8px;
+      margin: 20px 0;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .checklist h2 {
+      margin-top: 0;
+      color: #849bff;
+    }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      margin: 12px 0;
+      padding: 8px;
+      background: #faf9f6;
+      border-radius: 4px;
+    }
+    .check-item input[type="checkbox"] {
+      margin-right: 12px;
+      margin-top: 4px;
+      width: 20px;
+      height: 20px;
+    }
+    .check-item label {
+      flex: 1;
+      cursor: pointer;
+    }
+    .instructions {
+      background: #fff9e6;
+      border-left: 4px solid #ffc107;
+      padding: 16px;
+      margin: 20px 0;
+      border-radius: 4px;
+    }
+    .success {
+      background: #e8f5e9;
+      border-left: 4px solid #4caf50;
+      padding: 16px;
+      margin: 20px 0;
+      border-radius: 4px;
+    }
+    .error {
+      background: #ffebee;
+      border-left: 4px solid #f44336;
+      padding: 16px;
+      margin: 20px 0;
+      border-radius: 4px;
+    }
+    code {
+      background: #f5f5f5;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: 'Courier New', monospace;
+    }
+    .url-input {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      border: 2px solid #849bff;
+      border-radius: 4px;
+      margin: 10px 0;
+    }
+    button {
+      background: #849bff;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      font-size: 16px;
+      border-radius: 24px;
+      cursor: pointer;
+      margin: 10px 10px 10px 0;
+    }
+    button:hover {
+      background: #6a7fd5;
+    }
+    .summary {
+      position: sticky;
+      top: 20px;
+      background: white;
+      padding: 16px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    .summary-stat {
+      display: inline-block;
+      margin: 0 20px 0 0;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .summary-stat.checked {
+      color: #4caf50;
+    }
+    .summary-stat.unchecked {
+      color: #f44336;
+    }
+  </style>
+</head>
+<body>
+  <h1>🖨️ Packing Slip Print Verification</h1>
+  
+  <div class="instructions">
+    <strong>📋 Instructions:</strong>
+    <ol>
+      <li>Enter the packing slip URL below (from your preview or production deployment)</li>
+      <li>Open the page in a new tab</li>
+      <li>Go through each checklist item and mark it as complete</li>
+      <li>Test the print functionality and verify the PDF output</li>
+      <li>Your progress is saved automatically in localStorage</li>
+    </ol>
+  </div>
+
+  <div>
+    <label for="packingSlipUrl"><strong>Packing Slip URL:</strong></label>
+    <input 
+      type="url" 
+      id="packingSlipUrl" 
+      class="url-input" 
+      placeholder="https://your-preview.vercel.app/shop/admin/orders/[id]/packing-slip"
+    >
+    <button onclick="openPackingSlip()">Open Packing Slip</button>
+    <button onclick="openPrintPreview()">Open & Print</button>
+  </div>
+
+  <div class="summary" id="summary">
+    <span class="summary-stat checked" id="checkedCount">0</span> checked
+    <span class="summary-stat unchecked" id="uncheckedCount">0</span> remaining
+    <button onclick="resetChecks()" style="float: right; padding: 6px 12px; font-size: 14px;">Reset All</button>
+  </div>
+
+  <div class="checklist">
+    <h2>1. Page Load & Authentication</h2>
+    <div class="check-item">
+      <input type="checkbox" id="check-1-1" onchange="updateSummary()">
+      <label for="check-1-1">Page loads without 404 or server error</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-1-2" onchange="updateSummary()">
+      <label for="check-1-2">Not redirected to sign-in page (authenticated successfully)</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-1-3" onchange="updateSummary()">
+      <label for="check-1-3">No JavaScript errors in browser console</label>
+    </div>
+  </div>
+
+  <div class="checklist">
+    <h2>2. Header Content</h2>
+    <div class="check-item">
+      <input type="checkbox" id="check-2-1" onchange="updateSummary()">
+      <label for="check-2-1">Newcastle Digest logo is visible (48x48px, top left)</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-2-2" onchange="updateSummary()">
+      <label for="check-2-2">Store name "Newcastle Digest" is displayed</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-2-3" onchange="updateSummary()">
+      <label for="check-2-3">"Packing slip" heading is visible</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-2-4" onchange="updateSummary()">
+      <label for="check-2-4">Order number is displayed (e.g., "Order 1001")</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-2-5" onchange="updateSummary()">
+      <label for="check-2-5"><strong>Order date is displayed</strong> in Australian format (e.g., "11 Dec 2026")</label>
+    </div>
+  </div>
+
+  <div class="checklist">
+    <h2>3. Ship To Section</h2>
+    <div class="check-item">
+      <input type="checkbox" id="check-3-1" onchange="updateSummary()">
+      <label for="check-3-1">"Ship to" heading is visible</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-3-2" onchange="updateSummary()">
+      <label for="check-3-2">Customer name is displayed</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-3-3" onchange="updateSummary()">
+      <label for="check-3-3">Address line 1 is displayed</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-3-4" onchange="updateSummary()">
+      <label for="check-3-4">Address line 2 is displayed (if present in order)</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-3-5" onchange="updateSummary()">
+      <label for="check-3-5">City, State, Postcode are displayed</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-3-6" onchange="updateSummary()">
+      <label for="check-3-6">Country is displayed</label>
+    </div>
+  </div>
+
+  <div class="checklist">
+    <h2>4. Order Section</h2>
+    <div class="check-item">
+      <input type="checkbox" id="check-4-1" onchange="updateSummary()">
+      <label for="check-4-1">"Order" heading is visible</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-4-2" onchange="updateSummary()">
+      <label for="check-4-2">Customer name is displayed</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-4-3" onchange="updateSummary()">
+      <label for="check-4-3">Customer email is displayed</label>
+    </div>
+  </div>
+
+  <div class="checklist">
+    <h2>5. Items Table</h2>
+    <div class="check-item">
+      <input type="checkbox" id="check-5-1" onchange="updateSummary()">
+      <label for="check-5-1">Items table is visible</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-5-2" onchange="updateSummary()">
+      <label for="check-5-2">Table has "Item", "SKU", "Qty" column headers</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-5-3" onchange="updateSummary()">
+      <label for="check-5-3">All line items are displayed</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-5-4" onchange="updateSummary()">
+      <label for="check-5-4">Product names are shown correctly</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-5-5" onchange="updateSummary()">
+      <label for="check-5-5">Variant names are shown (if present) with " — " separator</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-5-6" onchange="updateSummary()">
+      <label for="check-5-6">SKUs are displayed</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-5-7" onchange="updateSummary()">
+      <label for="check-5-7">Quantities are correct</label>
+    </div>
+  </div>
+
+  <div class="checklist">
+    <h2>6. Summary Section</h2>
+    <div class="check-item">
+      <input type="checkbox" id="check-6-1" onchange="updateSummary()">
+      <label for="check-6-1">Shipping cost is displayed (or "free")</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-6-2" onchange="updateSummary()">
+      <label for="check-6-2">Order total is displayed</label>
+    </div>
+  </div>
+
+  <div class="checklist">
+    <h2>7. Print Preview (Browser Print Dialog)</h2>
+    <div class="check-item">
+      <input type="checkbox" id="check-7-1" onchange="updateSummary()">
+      <label for="check-7-1">Print button opens browser print dialog</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-7-2" onchange="updateSummary()">
+      <label for="check-7-2"><strong>Background is WHITE</strong> (not cream/beige)</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-7-3" onchange="updateSummary()">
+      <label for="check-7-3">"← Order" back link is NOT visible in print preview</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-7-4" onchange="updateSummary()">
+      <label for="check-7-4">"Print" button is NOT visible in print preview</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-7-5" onchange="updateSummary()">
+      <label for="check-7-5">Logo is visible in print preview</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-7-6" onchange="updateSummary()">
+      <label for="check-7-6">Order date is visible in print preview</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-7-7" onchange="updateSummary()">
+      <label for="check-7-7">All content fits on a single page</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-7-8" onchange="updateSummary()">
+      <label for="check-7-8">No content is cut off or truncated</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-7-9" onchange="updateSummary()">
+      <label for="check-7-9">Margins are appropriate (15mm on all sides)</label>
+    </div>
+  </div>
+
+  <div class="checklist">
+    <h2>8. PDF Output</h2>
+    <div class="check-item">
+      <input type="checkbox" id="check-8-1" onchange="updateSummary()">
+      <label for="check-8-1">PDF generates successfully</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-8-2" onchange="updateSummary()">
+      <label for="check-8-2">PDF page size is A4 (210mm × 297mm)</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-8-3" onchange="updateSummary()">
+      <label for="check-8-3">PDF fits cleanly on one page</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-8-4" onchange="updateSummary()">
+      <label for="check-8-4">All content is visible in PDF</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-8-5" onchange="updateSummary()">
+      <label for="check-8-5">Text is sharp and readable in PDF</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-8-6" onchange="updateSummary()">
+      <label for="check-8-6">Logo is clear in PDF</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-8-7" onchange="updateSummary()">
+      <label for="check-8-7">No admin UI elements (nav, buttons) in PDF</label>
+    </div>
+  </div>
+
+  <div class="checklist">
+    <h2>9. Edge Cases (Test with Different Orders)</h2>
+    <div class="check-item">
+      <input type="checkbox" id="check-9-1" onchange="updateSummary()">
+      <label for="check-9-1">Order with missing address line 2 displays correctly</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-9-2" onchange="updateSummary()">
+      <label for="check-9-2">Order with missing customer phone displays correctly</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-9-3" onchange="updateSummary()">
+      <label for="check-9-3">Items without variant names display correctly (no empty " — ")</label>
+    </div>
+    <div class="check-item">
+      <input type="checkbox" id="check-9-4" onchange="updateSummary()">
+      <label for="check-9-4">Multiple items display correctly in table</label>
+    </div>
+  </div>
+
+  <div id="finalResult"></div>
+
+  <script>
+    // Load saved state
+    function loadState() {
+      const saved = localStorage.getItem('packingSlipChecks');
+      if (saved) {
+        const state = JSON.parse(saved);
+        for (const [id, checked] of Object.entries(state)) {
+          const checkbox = document.getElementById(id);
+          if (checkbox) {
+            checkbox.checked = checked;
+          }
+        }
+      }
+      const url = localStorage.getItem('packingSlipUrl');
+      if (url) {
+        document.getElementById('packingSlipUrl').value = url;
+      }
+      updateSummary();
+    }
+
+    // Save state
+    function saveState() {
+      const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+      const state = {};
+      checkboxes.forEach(cb => {
+        state[cb.id] = cb.checked;
+      });
+      localStorage.setItem('packingSlipChecks', JSON.stringify(state));
+      
+      const url = document.getElementById('packingSlipUrl').value;
+      localStorage.setItem('packingSlipUrl', url);
+    }
+
+    function updateSummary() {
+      saveState();
+      const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+      const total = checkboxes.length;
+      const checked = Array.from(checkboxes).filter(cb => cb.checked).length;
+      const unchecked = total - checked;
+
+      document.getElementById('checkedCount').textContent = checked;
+      document.getElementById('uncheckedCount').textContent = unchecked;
+
+      const result = document.getElementById('finalResult');
+      if (checked === total) {
+        result.className = 'success';
+        result.innerHTML = '<strong>✅ All checks passed!</strong> The packing slip print functionality is working correctly.';
+      } else if (checked > 0) {
+        result.className = 'instructions';
+        result.innerHTML = `<strong>⏳ In progress:</strong> ${checked}/${total} checks completed. ${unchecked} remaining.`;
+      } else {
+        result.className = '';
+        result.innerHTML = '';
+      }
+    }
+
+    function resetChecks() {
+      if (confirm('Reset all checkboxes? This will clear your progress.')) {
+        const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+        checkboxes.forEach(cb => cb.checked = false);
+        updateSummary();
+      }
+    }
+
+    function openPackingSlip() {
+      const url = document.getElementById('packingSlipUrl').value;
+      if (!url) {
+        alert('Please enter a packing slip URL first.');
+        return;
+      }
+      window.open(url, '_blank');
+    }
+
+    function openPrintPreview() {
+      const url = document.getElementById('packingSlipUrl').value;
+      if (!url) {
+        alert('Please enter a packing slip URL first.');
+        return;
+      }
+      const win = window.open(url, '_blank');
+      if (win) {
+        win.addEventListener('load', () => {
+          setTimeout(() => win.print(), 1000);
+        });
+      }
+    }
+
+    // Auto-save URL on change
+    document.getElementById('packingSlipUrl').addEventListener('change', saveState);
+
+    // Load state on page load
+    loadState();
+  </script>
+</body>
+</html>
