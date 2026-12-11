@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next';
 
+const packingSlipRoute = '/api/shop/admin/orders/[id]/packing-slip.pdf';
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   images: {
@@ -8,6 +10,16 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'cdn.sanity.io',
       },
+    ],
+  },
+  // Keep pdfkit's package layout intact so standard-fonts/*.cjs resolve, and
+  // so NFT can trace every font file pdfkit needs at runtime on Vercel.
+  serverExternalPackages: ['@react-pdf/renderer', 'pdfkit'],
+  outputFileTracingIncludes: {
+    [packingSlipRoute]: [
+      './node_modules/pdfkit/js/standard-fonts/**/*',
+      './node_modules/pdfkit/js/data/**/*',
+      './public/nd-logo.png',
     ],
   },
 };

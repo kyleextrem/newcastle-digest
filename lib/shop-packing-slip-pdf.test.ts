@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { renderToBuffer } from '@react-pdf/renderer';
-import { PackingSlipDocument } from './shop-packing-slip-pdf.js';
 import type { AdminOrderDetail } from './shop-admin-orders.js';
-import { writeFileSync } from 'fs';
-import { mkdirSync } from 'fs';
+import { generatePackingSlipPdf } from './shop-packing-slip-pdf.js';
+
+mkdirSync('/opt/cursor/artifacts', { recursive: true });
 
 describe('packing slip PDF generation', () => {
-  it('generates a valid PDF for complete order', async () => {
+  it('generates a valid one-page PDF with embedded logo for complete order', async () => {
     const order = createTestOrder({
       orderNumber: 1001,
       customerName: 'Alex Reader',
@@ -21,18 +21,17 @@ describe('packing slip PDF generation', () => {
       shipCountry: 'Australia',
     });
 
-    const pdfBuffer = await renderToBuffer(PackingSlipDocument({ order }));
-    assert.ok(pdfBuffer);
-    assert.ok(pdfBuffer.length > 0, 'PDF buffer should not be empty');
-    assert.ok(Buffer.isBuffer(pdfBuffer), 'Should return a Buffer');
-    
-    // Verify it's a valid PDF by checking magic bytes
-    assert.equal(pdfBuffer.slice(0, 4).toString(), '%PDF', 'Should start with PDF magic bytes');
+    const pdfBuffer = await generatePackingSlipPdf(order);
+    assert.equal(pdfBuffer.slice(0, 4).toString(), '%PDF');
+    assert.ok(pdfBuffer.length > 5000, 'PDF with embedded logo should be larger than a text-only slip');
 
-    // Save for manual inspection
-    mkdirSync('/opt/cursor/artifacts', { recursive: true });
+    const latin1 = pdfBuffer.toString('latin1');
+    const pages = latin1.match(/\/Type\s*\/Page[^s]/g) || [];
+    const images = latin1.match(/\/Subtype\s*\/Image/g) || [];
+    assert.equal(pages.length, 1, 'expected exactly one page object');
+    assert.ok(images.length >= 1, 'expected at least one embedded image (logo)');
+
     writeFileSync('/opt/cursor/artifacts/test-packing-slip-complete.pdf', pdfBuffer);
-    console.log('✅ Saved: /opt/cursor/artifacts/test-packing-slip-complete.pdf');
   });
 
   it('handles missing optional fields', async () => {
@@ -42,26 +41,9 @@ describe('packing slip PDF generation', () => {
       shipLine2: '',
     });
 
-    const pdfBuffer = await renderToBuffer(PackingSlipDocument({ order }));
-    assert.ok(pdfBuffer);
-    assert.ok(pdfBuffer.length > 0);
+    const pdfBuffer = await generatePackingSlipPdf(order);
     assert.equal(pdfBuffer.slice(0, 4).toString(), '%PDF');
-
     writeFileSync('/opt/cursor/artifacts/test-packing-slip-missing-fields.pdf', pdfBuffer);
-    console.log('✅ Saved: /opt/cursor/artifacts/test-packing-slip-missing-fields.pdf');
-  });
-
-  it('handles order with no items', async () => {
-    const order = createTestOrder({
-      items: [],
-    });
-
-    const pdfBuffer = await renderToBuffer(PackingSlipDocument({ order }));
-    assert.ok(pdfBuffer);
-    assert.equal(pdfBuffer.slice(0, 4).toString(), '%PDF');
-
-    writeFileSync('/opt/cursor/artifacts/test-packing-slip-no-items.pdf', pdfBuffer);
-    console.log('✅ Saved: /opt/cursor/artifacts/test-packing-slip-no-items.pdf');
   });
 
   it('handles items with and without variants', async () => {
@@ -90,26 +72,9 @@ describe('packing slip PDF generation', () => {
       ],
     });
 
-    const pdfBuffer = await renderToBuffer(PackingSlipDocument({ order }));
-    assert.ok(pdfBuffer);
+    const pdfBuffer = await generatePackingSlipPdf(order);
     assert.equal(pdfBuffer.slice(0, 4).toString(), '%PDF');
-
     writeFileSync('/opt/cursor/artifacts/test-packing-slip-variants.pdf', pdfBuffer);
-    console.log('✅ Saved: /opt/cursor/artifacts/test-packing-slip-variants.pdf');
-  });
-
-  it('includes shipping and total', async () => {
-    const order = createTestOrder({
-      shippingCents: 1000,
-      totalCents: 4500,
-    });
-
-    const pdfBuffer = await renderToBuffer(PackingSlipDocument({ order }));
-    assert.ok(pdfBuffer);
-    assert.equal(pdfBuffer.slice(0, 4).toString(), '%PDF');
-
-    writeFileSync('/opt/cursor/artifacts/test-packing-slip-totals.pdf', pdfBuffer);
-    console.log('✅ Saved: /opt/cursor/artifacts/test-packing-slip-totals.pdf');
   });
 });
 

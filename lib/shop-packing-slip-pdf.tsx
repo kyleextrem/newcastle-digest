@@ -1,9 +1,10 @@
 import React from 'react';
-import { Document, Page, Text, View, Image, StyleSheet, Font } from '@react-pdf/renderer';
+import { Document, Page, Text, View, Image, StyleSheet, renderToBuffer } from '@react-pdf/renderer';
 import type { AdminOrderDetail } from './shop-admin-orders';
+import { ensurePackingSlipFonts } from './shop-packing-slip-pdf-fonts';
+import { getPackingSlipLogoSrc } from './shop-packing-slip-pdf-assets';
 
-// Register fonts if needed (optional - will fall back to Helvetica)
-// Font.register({ family: 'Roboto', src: ... });
+ensurePackingSlipFonts();
 
 const styles = StyleSheet.create({
   page: {
@@ -32,7 +33,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: 'bold',
+    fontFamily: 'Helvetica-Bold',
     textTransform: 'uppercase',
     marginTop: 4,
   },
@@ -41,7 +42,7 @@ const styles = StyleSheet.create({
   },
   orderNumber: {
     fontSize: 14,
-    fontWeight: 'bold',
+    fontFamily: 'Helvetica-Bold',
     marginBottom: 4,
   },
   orderDate: {
@@ -95,7 +96,7 @@ const styles = StyleSheet.create({
   },
   tableCellBold: {
     fontSize: 11,
-    fontWeight: 'bold',
+    fontFamily: 'Helvetica-Bold',
   },
   itemCol: {
     flex: 3,
@@ -118,41 +119,41 @@ type PackingSlipProps = {
 };
 
 export function PackingSlipDocument({ order }: PackingSlipProps) {
+  ensurePackingSlipFonts();
+
   const orderDate = new Intl.DateTimeFormat('en-AU', {
     dateStyle: 'medium',
     timeZone: 'Australia/Sydney',
   }).format(new Date(order.createdAt));
 
+  const logoSrc = getPackingSlipLogoSrc();
+
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        {/* Header with logo and title */}
         <View style={styles.header}>
-          <Image
-            src="/nd-logo.png"
-            style={styles.logo}
-          />
+          <Image src={logoSrc} style={styles.logo} />
           <View style={styles.headerText}>
             <Text style={styles.storeName}>Newcastle Digest</Text>
             <Text style={styles.title}>Packing Slip</Text>
           </View>
         </View>
 
-        {/* Order number and date */}
         <View style={styles.orderInfo}>
           <Text style={styles.orderNumber}>Order {order.orderNumber}</Text>
           <Text style={styles.orderDate}>{orderDate}</Text>
         </View>
 
-        {/* Ship to and Customer info */}
         <View style={styles.grid}>
           <View style={styles.gridItem}>
             <Text style={styles.sectionTitle}>Ship To</Text>
             <View style={styles.address}>
               <Text>{order.shipName}</Text>
               <Text>{order.shipLine1}</Text>
-              {order.shipLine2 && <Text>{order.shipLine2}</Text>}
-              <Text>{order.shipCity} {order.shipState} {order.shipPostcode}</Text>
+              {order.shipLine2 ? <Text>{order.shipLine2}</Text> : null}
+              <Text>
+                {order.shipCity} {order.shipState} {order.shipPostcode}
+              </Text>
               <Text>{order.shipCountry}</Text>
             </View>
           </View>
@@ -165,7 +166,6 @@ export function PackingSlipDocument({ order }: PackingSlipProps) {
           </View>
         </View>
 
-        {/* Items table */}
         <View style={styles.table}>
           <View style={styles.tableHeader}>
             <Text style={[styles.tableHeaderCell, styles.itemCol]}>Item</Text>
@@ -184,13 +184,20 @@ export function PackingSlipDocument({ order }: PackingSlipProps) {
           ))}
         </View>
 
-        {/* Footer with totals */}
         <View style={styles.footer}>
           <Text>
-            Shipping {order.shippingCents > 0 ? `$${(order.shippingCents / 100).toFixed(2)}` : 'free'} · Total ${(order.totalCents / 100).toFixed(2)}
+            Shipping{' '}
+            {order.shippingCents > 0 ? `$${(order.shippingCents / 100).toFixed(2)}` : 'free'} · Total $
+            {(order.totalCents / 100).toFixed(2)}
           </Text>
         </View>
       </Page>
     </Document>
   );
+}
+
+/** Shared entry used by the API route and verification harness. */
+export async function generatePackingSlipPdf(order: AdminOrderDetail): Promise<Buffer> {
+  ensurePackingSlipFonts();
+  return renderToBuffer(PackingSlipDocument({ order }));
 }
