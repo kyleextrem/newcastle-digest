@@ -13,6 +13,10 @@ if (!connectionString) {
 }
 
 async function main() {
+  if (!connectionString) {
+    throw new Error('NEON_DATABASE_URL not set');
+  }
+  
   const pool = new Pool({
     connectionString: connectionString.replace(
       /([?&]sslmode=)(prefer|require|verify-ca)\b/gi,
