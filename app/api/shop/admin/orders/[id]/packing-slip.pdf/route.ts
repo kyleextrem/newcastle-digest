@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { renderToBuffer } from '@react-pdf/renderer';
+import { NextResponse } from 'next/server';
 import { getAdminOrder } from '@/lib/shop-admin-orders';
 import { getShopAdminSession } from '@/lib/shop-admin-session';
-import { PackingSlipDocument } from '@/lib/shop-packing-slip-pdf';
+import { generatePackingSlipPdf } from '@/lib/shop-packing-slip-pdf';
+import '@/lib/shop-packing-slip-pdf-fonts';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,8 +10,7 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-export async function GET(request: NextRequest, context: RouteContext) {
-  // Require admin authentication
+export async function GET(_request: Request, context: RouteContext) {
   const session = await getShopAdminSession();
   if (!session) {
     return new NextResponse('Unauthorized', { status: 401 });
@@ -25,11 +24,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   try {
-    // Generate PDF
-    const pdfBuffer = await renderToBuffer(PackingSlipDocument({ order }));
+    const pdfBuffer = await generatePackingSlipPdf(order);
 
-    // Return PDF with download headers
-    return new NextResponse(pdfBuffer, {
+    return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
         'Content-Type': 'application/pdf',
         'Content-Disposition': `attachment; filename="packing-slip-${order.orderNumber}.pdf"`,
