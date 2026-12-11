@@ -46,19 +46,20 @@ async function main() {
   mkdirSync('/opt/cursor/artifacts', { recursive: true });
 
   const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({
-    cookies: [
-      {
-        name: 'authjs.session-token',
-        value: AUTH_SESSION_TOKEN,
-        domain: new URL(PREVIEW_URL).hostname,
-        path: '/',
-        httpOnly: true,
-        secure: true,
-        sameSite: 'Lax',
-      },
-    ],
-  });
+  const context = await browser.newContext();
+  
+  // Set auth cookie
+  await context.addCookies([
+    {
+      name: 'authjs.session-token',
+      value: AUTH_SESSION_TOKEN,
+      domain: new URL(PREVIEW_URL).hostname,
+      path: '/',
+      httpOnly: true,
+      secure: true,
+      sameSite: 'Lax',
+    },
+  ]);
 
   let successCount = 0;
   let failureCount = 0;
