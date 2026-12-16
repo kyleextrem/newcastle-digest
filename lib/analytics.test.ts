@@ -187,7 +187,7 @@ describe('advertising enquiry conversion tracking', () => {
     }
   }
 
-  it('fires GA4 and Meta AdvertisingEnquiry after a successful enquiry with both consents', () => {
+  it('fires GA4, Meta AdvertisingEnquiry and Lead after a successful enquiry with both consents', () => {
     installWindow('nd_consent=1%3A1%3A1%3A1796630000')
     trackAdvertisingEnquirySuccess({
       product_id: 'unsure',
@@ -201,11 +201,15 @@ describe('advertising enquiry conversion tracking', () => {
     assert.equal(gaEvents[0]?.params?.product_id, 'unsure')
     assert.equal(Object.keys(gaEvents[0]?.params ?? {}).includes('email'), false)
 
-    assert.equal(metaEvents.length, 1)
+    assert.equal(metaEvents.length, 2)
     assert.equal(metaEvents[0]?.method, 'trackCustom')
     assert.equal(metaEvents[0]?.name, META_ADVERTISING_ENQUIRY_EVENT)
     assert.equal(metaEvents[0]?.params?.content_name, 'unsure')
     assert.equal(metaEvents[0]?.params?.content_category, 'advertise')
+    assert.equal(metaEvents[1]?.method, 'track')
+    assert.equal(metaEvents[1]?.name, 'Lead')
+    assert.equal(metaEvents[1]?.params?.content_name, 'unsure')
+    assert.equal(metaEvents[1]?.params?.content_category, 'advertise')
   })
 
   it('does not fire Meta AdvertisingEnquiry without advertising consent', () => {
