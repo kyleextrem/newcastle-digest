@@ -40,7 +40,7 @@ export function AdvertisingEnquiryForm({
   onPackageChange?: (packageId: AdvertisingPackage) => void;
 }) {
   const simplified = variant === 'simplified';
-  const [packageId, setPackageId] = useState<AdvertisingPackage>(simplified ? 'unsure' : initialPackage);
+  const [packageId, setPackageId] = useState<AdvertisingPackage>(initialPackage);
   const [additionalInterests, setAdditionalInterests] = useState<AdvertisingPackage[]>([]);
   const [socialPlus, setSocialPlus] = useState(simplified ? false : initialSocialPlus);
   const [status, setStatus] = useState<FormStatus>('idle');
@@ -54,13 +54,12 @@ export function AdvertisingEnquiryForm({
   }, []);
 
   useEffect(() => {
+    setPackageId(initialPackage);
     if (simplified) {
-      setPackageId('unsure');
       setSocialPlus(false);
       setAdditionalInterests([]);
       return;
     }
-    setPackageId(initialPackage);
     setSocialPlus(initialSocialPlus);
     setAdditionalInterests((current) => current.filter((id) => id !== initialPackage));
     onPackageChange?.(initialPackage);
@@ -96,7 +95,7 @@ export function AdvertisingEnquiryForm({
     setStatus('submitting');
     setError('');
 
-    const submittedPackageId = simplified ? 'unsure' : packageId;
+    const submittedPackageId = packageId;
     const submittedSocialPlus = simplified ? false : socialPlusOffer === 'addon' ? socialPlus : false;
     const submittedInterests = simplified ? [] : additionalInterests;
 
@@ -194,7 +193,7 @@ export function AdvertisingEnquiryForm({
           </select>
         </Field>
       ) : (
-        <input type="hidden" name="packageId" value="unsure" />
+        <input type="hidden" name="packageId" value={packageId} />
       )}
       {!simplified && packageId === 'community-mailer' ? (
         <p className="rounded-2xl border border-[#251f18]/10 bg-white px-4 py-3 font-sans-main text-sm leading-relaxed text-[#251f18]/75">

@@ -42,7 +42,7 @@ export function ConsentBanner() {
   };
 
   const buttonClass =
-    'font-mono-main text-[10px] uppercase tracking-[0.2em] px-4 py-3 border border-[#251f18] transition-colors';
+    'font-mono-main text-[10px] uppercase tracking-[0.2em] border border-[#251f18] transition-colors';
 
   return (
     <div
@@ -50,7 +50,37 @@ export function ConsentBanner() {
       aria-label="Cookie preferences"
       className="fixed inset-x-0 bottom-0 z-[100] border-t border-[#251f18]/15 bg-[#faf9f6] text-[#251f18] shadow-[0_-8px_30px_rgba(37,31,24,0.12)]"
     >
-      <div className="container mx-auto max-w-6xl px-4 py-5 sm:px-6 md:px-8">
+      {/* Compact single-row bar on small screens until preferences are opened */}
+      {!managing ? (
+        <div className="container mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 sm:px-6 md:hidden">
+          <p className="min-w-0 flex-1 font-sans-main text-xs leading-snug text-[#251f18]/80">
+            Optional cookies for analytics and ads.{' '}
+            <Link href="/privacy" className="underline hover:text-[#849bff]">
+              Privacy
+            </Link>
+          </p>
+          <button
+            type="button"
+            onClick={() => apply({ analytics: true, advertising: true })}
+            className={`${buttonClass} shrink-0 bg-[#251f18] px-3 py-2 text-[#faf9f6] hover:border-[#849bff] hover:bg-[#849bff]`}
+          >
+            Accept
+          </button>
+          <button
+            type="button"
+            onClick={() => setManaging(true)}
+            className={`${buttonClass} shrink-0 px-3 py-2 hover:border-[#849bff] hover:text-[#849bff]`}
+          >
+            Settings
+          </button>
+        </div>
+      ) : null}
+
+      <div
+        className={`container mx-auto max-w-6xl px-4 sm:px-6 md:px-8 ${
+          managing ? 'py-5' : 'hidden py-5 md:block'
+        }`}
+      >
         <p className="font-sans-main text-sm leading-relaxed text-[#251f18]/80 md:text-base">
           We use optional cookies for analytics (Google Analytics) and advertising measurement (Meta
           Pixel). They stay off unless you allow them, and you can change your choice at any time
@@ -61,7 +91,7 @@ export function ConsentBanner() {
           .
         </p>
 
-        {managing && (
+        {managing ? (
           <div className="mt-4 space-y-3 font-sans-main text-sm">
             <label className="flex items-start gap-3">
               <input
@@ -88,20 +118,20 @@ export function ConsentBanner() {
               </span>
             </label>
           </div>
-        )}
+        ) : null}
 
         <div className="mt-4 flex flex-wrap gap-3">
           <button
             type="button"
             onClick={() => apply({ analytics: true, advertising: true })}
-            className={`${buttonClass} bg-[#251f18] text-[#faf9f6] hover:bg-[#849bff] hover:border-[#849bff]`}
+            className={`${buttonClass} bg-[#251f18] px-4 py-3 text-[#faf9f6] hover:border-[#849bff] hover:bg-[#849bff]`}
           >
             Accept all
           </button>
           <button
             type="button"
             onClick={() => apply({ analytics: false, advertising: false })}
-            className={`${buttonClass} hover:text-[#849bff] hover:border-[#849bff]`}
+            className={`${buttonClass} px-4 py-3 hover:border-[#849bff] hover:text-[#849bff]`}
           >
             Reject all
           </button>
@@ -109,7 +139,7 @@ export function ConsentBanner() {
             <button
               type="button"
               onClick={() => apply({ analytics, advertising })}
-              className={`${buttonClass} hover:text-[#849bff] hover:border-[#849bff]`}
+              className={`${buttonClass} px-4 py-3 hover:border-[#849bff] hover:text-[#849bff]`}
             >
               Save preferences
             </button>
@@ -117,7 +147,7 @@ export function ConsentBanner() {
             <button
               type="button"
               onClick={() => setManaging(true)}
-              className={`${buttonClass} hover:text-[#849bff] hover:border-[#849bff]`}
+              className={`${buttonClass} px-4 py-3 hover:border-[#849bff] hover:text-[#849bff]`}
             >
               Manage preferences
             </button>

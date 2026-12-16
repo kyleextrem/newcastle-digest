@@ -161,6 +161,11 @@ export function trackMetaAdvertisingEnquiry(params: {
     content_name: params.product_id,
     content_category: params.source,
   });
+  // Standard Meta Lead event for ad optimisation; same consent and no PII.
+  window.fbq('track', 'Lead', {
+    content_name: params.product_id,
+    content_category: params.source,
+  });
 }
 
 export function trackSponsorImpression(params: SponsorTrackingParams) {

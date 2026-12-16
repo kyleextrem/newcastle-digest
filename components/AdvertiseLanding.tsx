@@ -1,25 +1,44 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AdvertisingEnquiryForm } from '@/components/advertising/EnquiryForm';
-import { ADVERTISING_AUDIENCE } from '@/lib/advertising';
+import {
+  ADVERTISING_AUDIENCE,
+  CORE_ONE_OFF_PACKAGES,
+  packageLabel,
+  type AdvertisingPackage,
+} from '@/lib/advertising';
+import { trackAdvertisingCtaClick } from '@/lib/analytics';
 import { captureEnquiryAttribution } from '@/lib/enquiry-attribution';
-import { INSTAGRAM_URL, LOGO_IMAGE, SITE_NAME } from '@/lib/site';
+import { LOGO_IMAGE, SITE_NAME } from '@/lib/site';
 
 const SHELL = 'mx-auto w-full max-w-6xl px-4 sm:px-6 md:px-8';
 const PRIMARY =
   'inline-flex items-center justify-center rounded-full bg-[#849bff] px-7 py-3.5 font-sans-main text-sm font-bold text-white transition-colors hover:bg-[#251f18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#849bff]';
 
 export function AdvertiseLanding() {
+  const [selectedPackage, setSelectedPackage] = useState<AdvertisingPackage>('unsure');
+  const selectedCorePackage = CORE_ONE_OFF_PACKAGES.find((item) => item.id === selectedPackage);
+
   useEffect(() => {
     captureEnquiryAttribution();
   }, []);
 
+  function scrollToEnquire() {
+    document.getElementById('enquire')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function selectPackageAndEnquire(packageId: AdvertisingPackage, placement: string) {
+    trackAdvertisingCtaClick({ product_id: packageId, placement });
+    setSelectedPackage(packageId);
+    scrollToEnquire();
+  }
+
   return (
     <div className="bg-[#faf9f6] text-[#251f18]">
       <header className="border-b border-[#251f18]/10">
-        <div className={`${SHELL} flex items-center justify-between gap-4 py-4`}>
+        <div className={`${SHELL} flex items-center py-3 sm:py-4`}>
           <Link
             href="/"
             className="inline-flex items-center gap-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#849bff]"
@@ -29,33 +48,34 @@ export function AdvertiseLanding() {
               Newcastle Digest
             </span>
           </Link>
-          <Link
-            href="/work"
-            className="font-mono-main text-[10px] uppercase tracking-widest text-[#251f18]/55 transition-colors hover:text-[#251f18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#849bff]"
-          >
-            Full advertising options
-          </Link>
         </div>
       </header>
 
-      <section className={`${SHELL} pt-10 md:pt-14`} aria-labelledby="advertise-hero-heading">
-        <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
+      <section className={`${SHELL} pt-6 sm:pt-10 md:pt-14`} aria-labelledby="advertise-hero-heading">
+        <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-6">
             <p className="font-mono-main text-[11px] uppercase tracking-[0.28em] text-[#849bff]">
               Advertise with Newcastle Digest
             </p>
             <h1
               id="advertise-hero-heading"
-              className="mt-4 font-sans-main text-[2.5rem] font-black tracking-tight text-[#251f18] sm:text-5xl lg:text-[3.5rem] lg:leading-[0.95]"
+              className="mt-3 font-sans-main text-[2.15rem] font-black tracking-tight text-[#251f18] sm:mt-4 sm:text-5xl lg:text-[3.5rem] lg:leading-[0.95]"
             >
               Get your business in front of Newcastle.
             </h1>
-            <p className="mt-5 max-w-xl font-sans-main text-lg leading-relaxed text-[#251f18]/75">
+            <p className="mt-3 max-w-xl font-sans-main text-base leading-relaxed text-[#251f18]/75 sm:mt-5 sm:text-lg">
               Reach an established local audience through Newcastle Digest&apos;s weekly newsletter,
               website and Instagram.
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-4">
-              <a href="#enquire" className={PRIMARY}>
+            <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-7 sm:gap-4">
+              <a
+                href="#enquire"
+                className={PRIMARY}
+                onClick={(event) => {
+                  event.preventDefault();
+                  scrollToEnquire();
+                }}
+              >
                 Enquire about advertising
               </a>
               <p className="font-sans-main text-sm text-[#251f18]/60">
@@ -63,14 +83,10 @@ export function AdvertiseLanding() {
               </p>
             </div>
 
-            <dl className="mt-10 grid grid-cols-1 border-y border-[#251f18]/15 sm:grid-cols-3">
+            <dl className="mt-6 grid grid-cols-3 border-y border-[#251f18]/15 sm:mt-10">
               <Stat value={ADVERTISING_AUDIENCE.newsletterSubscribers} label="Newsletter subscribers" />
               <Stat value={ADVERTISING_AUDIENCE.averageOpenRate} label="Average newsletter open rate" />
-              <Stat
-                value={ADVERTISING_AUDIENCE.instagramFollowers}
-                label="Instagram followers"
-                href={INSTAGRAM_URL}
-              />
+              <Stat value={ADVERTISING_AUDIENCE.instagramFollowers} label="Instagram followers" />
             </dl>
           </div>
 
@@ -83,19 +99,31 @@ export function AdvertiseLanding() {
                 Tell us a little about what you&apos;re looking to promote and we&apos;ll be in touch
                 with some suitable advertising options.
               </p>
+              {selectedCorePackage ? (
+                <p className="mt-4 rounded-2xl border border-[#849bff]/35 bg-[#849bff]/10 px-4 py-3 font-sans-main text-sm leading-relaxed text-[#251f18]">
+                  Asking about{' '}
+                  <span className="font-bold">
+                    {packageLabel(selectedCorePackage.id)} · {selectedCorePackage.priceLabel}
+                  </span>
+                  .
+                </p>
+              ) : null}
               <div className="mt-6">
                 <AdvertisingEnquiryForm
                   source="advertise"
                   variant="simplified"
                   idPrefix="advertise"
-                  initialPackage="unsure"
+                  initialPackage={selectedPackage}
                 />
               </div>
             </div>
           </div>
 
-          <div className="border-t border-[#251f18]/15 pt-10 lg:col-span-6 lg:border-t-0 lg:pt-0">
-            <WaysToAdvertise />
+          <div className="border-t border-[#251f18]/15 pt-8 lg:col-span-6 lg:border-t-0 lg:pt-0">
+            <AdvertisingOptions
+              selectedPackage={selectedPackage}
+              onSelect={(packageId) => selectPackageAndEnquire(packageId, 'advertise_pricing')}
+            />
           </div>
         </div>
       </section>
@@ -147,95 +175,72 @@ export function AdvertiseLanding() {
       </section>
 
       <footer className={`${SHELL} border-t border-[#251f18]/10 pb-12 pt-8`}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-sans-main text-sm text-[#251f18]/55">
-            © {new Date().getFullYear()} Newcastle Digest
-          </p>
-          <Link
-            href="/work"
-            className="font-mono-main text-[10px] uppercase tracking-widest text-[#251f18]/55 transition-colors hover:text-[#251f18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#849bff]"
-          >
-            View full advertising catalogue and pricing →
-          </Link>
-        </div>
+        <p className="font-sans-main text-sm text-[#251f18]/55">
+          © {new Date().getFullYear()} Newcastle Digest
+        </p>
       </footer>
     </div>
   );
 }
 
-function WaysToAdvertise() {
+function AdvertisingOptions({
+  selectedPackage,
+  onSelect,
+}: {
+  selectedPackage: AdvertisingPackage;
+  onSelect: (packageId: AdvertisingPackage) => void;
+}) {
   return (
     <div>
       <h2 className="font-sans-main text-2xl font-black tracking-tight md:text-3xl">
-        Ways to advertise
+        Advertising options
       </h2>
       <p className="mt-3 max-w-xl font-sans-main text-base leading-relaxed text-[#251f18]/70">
-        Core options for local businesses, plus guide sponsorships, tourism campaigns and tailored
-        partnerships when you need something more specific.
+        Core one-off options for local businesses. Choose one to start an enquiry, or use the form if
+        you&apos;re not sure yet.
       </p>
-      <ul className="mt-6 space-y-4 border-t border-[#251f18]/15 pt-6">
-        <Opportunity
-          title="Newsletter advertising"
-          copy="A dedicated feature in the Wednesday newsletter that reaches an established local audience."
-        />
-        <Opportunity
-          title="Sponsored articles and social media"
-          copy="Longer website stories, launch packages and optional Instagram promotion when you want more depth."
-        />
-        <Opportunity
-          title="Ongoing brand partnerships"
-          copy="Category sponsorships and monthly partnerships for businesses that want regular presence."
-        />
+      <ul className="mt-6 space-y-0 border-t border-[#251f18]/15">
+        {CORE_ONE_OFF_PACKAGES.map((product) => {
+          const selected = selectedPackage === product.id;
+          return (
+            <li key={product.id} className="border-b border-[#251f18]/10 py-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <p className="font-sans-main text-lg font-bold tracking-tight text-[#251f18]">
+                  {product.name}
+                </p>
+                <p className="font-mono-main text-sm font-bold tracking-wide text-[#251f18]">
+                  {product.priceLabel}
+                </p>
+              </div>
+              <p className="mt-1.5 font-sans-main text-base leading-relaxed text-[#251f18]/70">
+                {product.suits}
+              </p>
+              <button
+                type="button"
+                onClick={() => onSelect(product.id)}
+                className={`mt-3 inline-flex font-mono-main text-[10px] uppercase tracking-widest transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#849bff] ${
+                  selected ? 'text-[#251f18]' : 'text-[#849bff] hover:opacity-70'
+                }`}
+              >
+                {selected ? 'Selected · continue in the form →' : 'Enquire about this option →'}
+              </button>
+            </li>
+          );
+        })}
       </ul>
-      <Link
-        href="/work"
-        className="mt-6 inline-flex font-mono-main text-[10px] uppercase tracking-widest text-[#849bff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#849bff] hover:opacity-70"
-      >
-        See the full advertising catalogue and pricing →
-      </Link>
     </div>
   );
 }
 
-function Opportunity({ title, copy }: { title: string; copy: string }) {
+function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <li className="border-b border-[#251f18]/10 pb-4">
-      <p className="font-sans-main text-lg font-bold tracking-tight text-[#251f18]">{title}</p>
-      <p className="mt-1.5 font-sans-main text-base leading-relaxed text-[#251f18]/70">{copy}</p>
-    </li>
-  );
-}
-
-function Stat({
-  value,
-  label,
-  href,
-}: {
-  value: string;
-  label: string;
-  href?: string;
-}) {
-  const content = (
-    <>
-      <dt className="font-mono-main text-[10px] uppercase tracking-[0.2em] text-[#251f18]/45">{label}</dt>
-      <dd className="mt-2 font-sans-main text-2xl font-black tracking-tight text-[#251f18] sm:text-3xl">
+    <div className="px-1.5 py-3 first:pl-0 last:pr-0 sm:px-4 sm:py-4 sm:first:pl-0 sm:last:pr-0">
+      <dt className="font-mono-main text-[9px] uppercase leading-snug tracking-[0.14em] text-[#251f18]/45 sm:text-[10px] sm:tracking-[0.2em]">
+        {label}
+      </dt>
+      <dd className="mt-1.5 font-sans-main text-xl font-black tracking-tight text-[#251f18] sm:mt-2 sm:text-3xl">
         {value}
       </dd>
-    </>
+    </div>
   );
-
-  if (href) {
-    return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="block px-0 py-4 transition-colors hover:text-[#849bff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#849bff] sm:px-4 sm:first:pl-0 sm:last:pr-0"
-      >
-        {content}
-      </a>
-    );
-  }
-
-  return <div className="px-0 py-4 sm:px-4 sm:first:pl-0 sm:last:pr-0">{content}</div>;
 }
