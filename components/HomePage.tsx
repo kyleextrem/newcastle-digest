@@ -42,18 +42,41 @@ export const HomePage: React.FC<{
         </div>
       </section>
 
-      {/* Weekly pillars */}
+      {/* What's On + weekly guides */}
       <section className="py-10 md:py-20 px-4 sm:px-6 md:px-8">
-        <div className="container mx-auto max-w-6xl">
+        <div className="container mx-auto max-w-6xl space-y-6 md:space-y-8">
+          <Link
+            href="/events"
+            className="group block rounded-[32px] md:rounded-[40px] overflow-hidden bg-[#251f18] text-white p-10 md:p-14 relative transition-transform hover:scale-[1.01]"
+          >
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_80%_80%,rgba(132,155,255,0.22),transparent_50%)] pointer-events-none" />
+            <div className="relative flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+              <div className="max-w-2xl">
+                <p className="font-mono-main text-[10px] uppercase tracking-[0.25em] text-[#849bff] mb-6">
+                  What&apos;s On
+                </p>
+                <h2 className="font-sans-main font-black text-4xl md:text-5xl lg:text-6xl uppercase tracking-tighter leading-[0.9]">
+                  What&apos;s on in Newcastle this week.
+                </h2>
+                <p className="font-sans-main text-white/60 mt-4 text-lg">
+                  Upcoming events for this week and this weekend, with links to full listings.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-2 font-mono-main text-[10px] uppercase tracking-widest text-[#849bff] group-hover:gap-3 transition-all self-start md:self-auto">
+                See what&apos;s on →
+              </span>
+            </div>
+          </Link>
+
           <div className="grid md:grid-cols-2 gap-6 md:gap-8">
             <Link
               href="/journal/newcastle-gig-guide"
-              className="group block rounded-[32px] md:rounded-[40px] overflow-hidden bg-[#18181e] text-white p-10 md:p-14 min-h-[320px] md:min-h-[380px] relative transition-transform hover:scale-[1.01]"
+              className="group block rounded-[32px] md:rounded-[40px] overflow-hidden bg-[#18181e] text-white p-10 md:p-14 min-h-[280px] md:min-h-[320px] relative transition-transform hover:scale-[1.01]"
             >
               <div className="absolute inset-0 bg-gradient-to-t from-[#849bff]/25 via-transparent to-transparent pointer-events-none" />
               <div className="relative h-full flex flex-col">
                 <p className="font-mono-main text-[10px] uppercase tracking-[0.25em] text-[#849bff] mb-6">Weekly pillar</p>
-                <h2 className="font-sans-main font-black text-4xl md:text-5xl lg:text-6xl uppercase tracking-tighter leading-[0.9] mt-auto">
+                <h2 className="font-sans-main font-black text-4xl md:text-5xl uppercase tracking-tighter leading-[0.9] mt-auto">
                   The Gig Guide.
                 </h2>
                 <p className="font-sans-main text-white/60 mt-4 text-lg">A complete guide to the shows worth leaving the house for. Updated weekly.</p>
@@ -65,15 +88,15 @@ export const HomePage: React.FC<{
 
             <Link
               href="/journal/newcastle-markets-guide"
-              className="group block rounded-[32px] md:rounded-[40px] overflow-hidden bg-[#f5f4f0] text-[#251f18] p-10 md:p-14 min-h-[320px] md:min-h-[380px] relative border border-[#251f18]/06 transition-transform hover:scale-[1.01] hover:shadow-xl"
+              className="group block rounded-[32px] md:rounded-[40px] overflow-hidden bg-[#f5f4f0] text-[#251f18] p-10 md:p-14 min-h-[280px] md:min-h-[320px] relative border border-[#251f18]/06 transition-transform hover:scale-[1.01] hover:shadow-xl"
             >
               <div className="absolute inset-0 bg-gradient-to-t from-[#849bff]/08 via-transparent to-transparent pointer-events-none" />
               <div className="relative h-full flex flex-col">
                 <p className="font-mono-main text-[10px] uppercase tracking-[0.25em] text-[#e07a5f] mb-6">Weekly pillar</p>
-                <h2 className="font-sans-main font-black text-4xl md:text-5xl lg:text-6xl uppercase tracking-tighter leading-[0.9] text-[#251f18] mt-auto">
+                <h2 className="font-sans-main font-black text-4xl md:text-5xl uppercase tracking-tighter leading-[0.9] text-[#251f18] mt-auto">
                   Local Markets.
                 </h2>
-                <p className="font-sans-main text-[#251f18]/55 mt-4 text-lg">From growers markets to design stalls. Discover what's on before the weekend arrives.</p>
+                <p className="font-sans-main text-[#251f18]/55 mt-4 text-lg">From growers markets to design stalls. Discover what&apos;s on before the weekend arrives.</p>
                 <span className="inline-flex items-center gap-2 mt-6 font-mono-main text-[10px] uppercase tracking-widest text-[#849bff] group-hover:gap-3 transition-all">
                   Newcastle Markets Guide →
                 </span>

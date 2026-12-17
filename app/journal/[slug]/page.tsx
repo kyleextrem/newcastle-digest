@@ -214,11 +214,13 @@ export default async function JournalArticlePage({ params }: PageProps) {
 
         {slug === 'newcastle-gig-guide' ? (
           <EditorialLinks>
-            This guide is updated each Wednesday from the weekly email.{' '}
+            This guide is updated each Wednesday from the weekly email. See{' '}
+            <EditorialLink href="/events">what&apos;s on in Newcastle</EditorialLink>
+            , browse{' '}
             <EditorialLink href="/previous-newsletters">
-              Browse previous Newcastle Digest editions
+              previous Newcastle Digest editions
             </EditorialLink>
-            , or see this week&apos;s{' '}
+            , or open this week&apos;s{' '}
             <EditorialLink href="/journal/newcastle-markets-guide">
               Newcastle Markets Guide
             </EditorialLink>
@@ -228,11 +230,13 @@ export default async function JournalArticlePage({ params }: PageProps) {
 
         {slug === 'newcastle-markets-guide' ? (
           <EditorialLinks>
-            This guide is updated each Wednesday from the weekly email.{' '}
+            This guide is updated each Wednesday from the weekly email. See{' '}
+            <EditorialLink href="/events">what&apos;s on in Newcastle</EditorialLink>
+            , browse{' '}
             <EditorialLink href="/previous-newsletters">
-              Browse previous Newcastle Digest editions
+              previous Newcastle Digest editions
             </EditorialLink>
-            , or see this week&apos;s{' '}
+            , or open this week&apos;s{' '}
             <EditorialLink href="/journal/newcastle-gig-guide">
               Newcastle Gig Guide
             </EditorialLink>
@@ -266,8 +270,8 @@ export default async function JournalArticlePage({ params }: PageProps) {
             <EditorialLink href="/getaways">weekend getaways from Newcastle</EditorialLink>
             ,{' '}
             <EditorialLink href="/jobs">jobs in Newcastle</EditorialLink>
-            , the{' '}
-            <EditorialLink href="https://events.newcastledigest.com">Newcastle events directory</EditorialLink>
+            ,{' '}
+            <EditorialLink href="/events">what&apos;s on in Newcastle</EditorialLink>
             , or{' '}
             <EditorialLink href="/subscribe">subscribe to the weekly email</EditorialLink>
             .

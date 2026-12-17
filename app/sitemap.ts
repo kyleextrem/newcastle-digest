@@ -5,6 +5,8 @@ import { listPublicEditions } from '@/lib/beehiiv';
 import { getSitemapPosts, type SitemapPost } from '@/lib/sanity';
 import { SITE_URL } from '@/lib/site';
 
+export const revalidate = 3600;
+
 const EXCLUDED_PATHS = new Set(['/thank-you', '/studio', '/support/success', '/latest']);
 
 function articlePath(section: SitemapPost['section']): 'journal' | 'getaways' {
@@ -56,9 +58,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: `${SITE_URL}/events`,
-      lastModified: sourceModified('app/events/page.tsx'),
-      changeFrequency: 'weekly',
-      priority: 0.8,
+      lastModified: now,
+      changeFrequency: 'hourly',
+      priority: 0.95,
     },
     {
       url: `${SITE_URL}/shop`,
