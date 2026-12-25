@@ -1,4 +1,8 @@
 const BEEHIIV_API = 'https://api.beehiiv.com/v2';
+const RETRYABLE_STATUS_CODES = new Set([408, 425, 429, 500, 502, 503, 504]);
+const DEFAULT_MAX_ATTEMPTS = 4;
+const DEFAULT_MAX_CONCURRENT = 2;
+const MAX_BACKOFF_MS = 8_000;
 
 export type BeehiivPostStatus = 'draft' | 'confirmed' | 'archived';
 export type BeehiivAudience = 'free' | 'premium' | 'both';
@@ -58,6 +62,59 @@ export type NewsletterEdition = NewsletterEditionSummary & {
   seoDescription?: string;
 };
 
+/**
+ * Transient Beehiiv / network failures. Callers must not treat these as a
+ * missing edition (HTTP 404) — doing so lets ISR cache a false not-found page.
+ */
+export class BeehiivApiError extends Error {
+  readonly status: number | null;
+  readonly retryable: boolean;
+
+  constructor(message: string, options?: { status?: number | null; retryable?: boolean; cause?: unknown }) {
+    super(message, options?.cause !== undefined ? { cause: options.cause } : undefined);
+    this.name = 'BeehiivApiError';
+    this.status = options?.status ?? null;
+    this.retryable = options?.retryable ?? isRetryableBeehiivStatus(options?.status ?? null);
+  }
+}
+
+export function isBeehiivApiError(error: unknown): error is BeehiivApiError {
+  return error instanceof BeehiivApiError;
+}
+
+export function isRetryableBeehiivStatus(status: number | null | undefined): boolean {
+  if (status == null) return true;
+  return RETRYABLE_STATUS_CODES.has(status);
+}
+
+type BeehiivClientConfig = {
+  maxAttempts: number;
+  maxConcurrent: number;
+  sleep: (ms: number) => Promise<void>;
+};
+
+const beehiivClientConfig: BeehiivClientConfig = {
+  maxAttempts: DEFAULT_MAX_ATTEMPTS,
+  maxConcurrent: DEFAULT_MAX_CONCURRENT,
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+};
+
+let beehiivActive = 0;
+const beehiivWaitQueue: Array<() => void> = [];
+
+/** Test-only hooks for retries / concurrency. Always restore after use. */
+export function configureBeehiivClientForTests(
+  overrides: Partial<BeehiivClientConfig>,
+): () => void {
+  const previous = { ...beehiivClientConfig };
+  Object.assign(beehiivClientConfig, overrides);
+  return () => {
+    Object.assign(beehiivClientConfig, previous);
+    beehiivActive = 0;
+    beehiivWaitQueue.length = 0;
+  };
+}
+
 function getCredentials(): { apiKey: string; publicationId: string } | null {
   const apiKey = process.env.BEEHIIV_API_KEY;
   const publicationId = process.env.BEEHIIV_PUBLICATION_ID;
@@ -67,6 +124,43 @@ function getCredentials(): { apiKey: string; publicationId: string } | null {
 
 export function isBeehiivConfigured(): boolean {
   return getCredentials() !== null;
+}
+
+export function backoffMsForBeehiivAttempt(
+  attempt: number,
+  retryAfterHeader?: string | null,
+): number {
+  if (retryAfterHeader != null && retryAfterHeader !== '') {
+    const asSeconds = Number(retryAfterHeader);
+    if (Number.isFinite(asSeconds) && asSeconds >= 0) {
+      return Math.min(asSeconds * 1000, MAX_BACKOFF_MS);
+    }
+    const asDate = Date.parse(retryAfterHeader);
+    if (Number.isFinite(asDate)) {
+      return Math.min(Math.max(0, asDate - Date.now()), MAX_BACKOFF_MS);
+    }
+  }
+
+  const exp = Math.min(250 * 2 ** attempt, MAX_BACKOFF_MS);
+  const jitter = Math.floor(Math.random() * 100);
+  return exp + jitter;
+}
+
+async function withBeehiivConcurrency<T>(fn: () => Promise<T>): Promise<T> {
+  if (beehiivActive >= beehiivClientConfig.maxConcurrent) {
+    await new Promise<void>((resolve) => {
+      beehiivWaitQueue.push(resolve);
+    });
+  }
+
+  beehiivActive += 1;
+  try {
+    return await fn();
+  } finally {
+    beehiivActive -= 1;
+    const next = beehiivWaitQueue.shift();
+    if (next) next();
+  }
 }
 
 function unixToIso(value?: number): string {
@@ -102,29 +196,63 @@ export function toEditionSummary(post: BeehiivPost): NewsletterEditionSummary {
   };
 }
 
-async function beehiivGet(path: string, search: URLSearchParams, revalidate: number) {
+async function beehiivGet(path: string, search: URLSearchParams, revalidate: number): Promise<Response> {
   const credentials = getCredentials();
-  if (!credentials) return null;
+  if (!credentials) {
+    throw new BeehiivApiError('Beehiiv is not configured', { status: null, retryable: false });
+  }
 
   const url = new URL(`${BEEHIIV_API}${path}`);
   search.forEach((value, key) => {
     url.searchParams.append(key, value);
   });
 
-  const res = await fetch(url.toString(), {
-    method: 'GET',
-    headers: {
-      Authorization: `Bearer ${credentials.apiKey}`,
-      Accept: 'application/json',
-    },
-    next: { revalidate },
+  return withBeehiivConcurrency(async () => {
+    let lastError: BeehiivApiError | null = null;
+
+    for (let attempt = 0; attempt < beehiivClientConfig.maxAttempts; attempt += 1) {
+      let res: Response;
+      try {
+        res = await fetch(url.toString(), {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${credentials.apiKey}`,
+            Accept: 'application/json',
+          },
+          next: { revalidate },
+        });
+      } catch (cause) {
+        lastError = new BeehiivApiError('Beehiiv request failed', {
+          status: null,
+          retryable: true,
+          cause,
+        });
+        if (attempt + 1 >= beehiivClientConfig.maxAttempts) break;
+        await beehiivClientConfig.sleep(backoffMsForBeehiivAttempt(attempt));
+        continue;
+      }
+
+      if (res.ok) {
+        return res;
+      }
+
+      const retryable = isRetryableBeehiivStatus(res.status);
+      lastError = new BeehiivApiError(`Beehiiv API returned ${res.status}`, {
+        status: res.status,
+        retryable,
+      });
+
+      if (!retryable || attempt + 1 >= beehiivClientConfig.maxAttempts) {
+        break;
+      }
+
+      await beehiivClientConfig.sleep(
+        backoffMsForBeehiivAttempt(attempt, res.headers.get('retry-after')),
+      );
+    }
+
+    throw lastError ?? new BeehiivApiError('Beehiiv request failed', { status: null, retryable: true });
   });
-
-  if (!res.ok) {
-    return null;
-  }
-
-  return res;
 }
 
 async function fetchPostsPage(options: {
@@ -159,7 +287,6 @@ async function fetchPostsPage(options: {
     search,
     options.revalidate
   );
-  if (!res) return null;
   return (await res.json()) as BeehiivPostsResponse;
 }
 
@@ -176,7 +303,13 @@ export async function listPublicEditions(): Promise<NewsletterEditionSummary[]> 
       limit: 100,
       revalidate: 3600,
     });
-    if (!body) break;
+    // Credentials were checked above; a null body would mean a logic bug, not a miss.
+    if (!body) {
+      throw new BeehiivApiError('Beehiiv posts page was unavailable', {
+        status: null,
+        retryable: true,
+      });
+    }
 
     for (const post of body.data ?? []) {
       if (isPublicWebEdition(post)) {
@@ -218,6 +351,12 @@ export async function getLatestPublicEdition() {
   };
 }
 
+/**
+ * Resolve a public web edition by slug.
+ * - `null`: slug is genuinely missing / not public, or Beehiiv is not configured.
+ * - throws `BeehiivApiError`: rate limit, timeout, 5xx, or other transient failure.
+ *   Pages must not map this to `notFound()` (that gets ISR-cached as HTTP 404).
+ */
 export async function getPublicEditionBySlug(slug: string): Promise<NewsletterEdition | null> {
   if (!slug || !getCredentials()) return null;
 
