@@ -20,6 +20,12 @@ type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
+/**
+ * Prebuild a small recent window only. Older slugs render on demand via
+ * `dynamicParams`. Keep this bounded so `next build` does not fan out dozens
+ * of Beehiiv content fetches (rate-limit risk). On-demand renders must never
+ * treat transient Beehiiv failures as `notFound()` — see `lib/beehiiv.ts`.
+ */
 export async function generateStaticParams() {
   const issues = await listPublicEditions();
   return issues.slice(0, 12).map((issue) => ({ slug: issue.slug }));
@@ -89,6 +95,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function NewsletterEditionPage({ params }: PageProps) {
   const { slug } = await params;
+  // `getPublicEditionBySlug` returns null only for a confirmed miss (or missing
+  // credentials). Transient Beehiiv/network errors throw BeehiivApiError so ISR
+  // does not cache a false 404 for an hour.
   const edition = await getPublicEditionBySlug(slug);
 
   if (!edition) {
