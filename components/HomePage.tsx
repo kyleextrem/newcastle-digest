@@ -18,14 +18,14 @@ const MARKET_TOTE = {
   name: 'Newcastle Digest Market Tote Bag',
   price: '$25 AUD',
   description: 'Carry Newcastle with you. 100% recycled canvas, black ink, made in small runs.',
-  image: 'https://shop.newcastledigest.com/cdn/shop/files/C9960624-9AFC-479A-9852-5AC9468A7B0E.jpg?v=1783320208',
   url: '/shop/newcastle-digest-market-tote-bag',
 };
 
 export const HomePage: React.FC<{
   journalPosts?: JournalPost[]
   latestGetaway?: JournalPost | null
-}> = ({ journalPosts = [], latestGetaway = null }) => {
+  toteImageUrl?: string | null
+}> = ({ journalPosts = [], latestGetaway = null, toteImageUrl = null }) => {
   return (
     <>
       <Hero />
@@ -116,11 +116,13 @@ export const HomePage: React.FC<{
           <div className="rounded-[32px] md:rounded-[40px] overflow-hidden bg-[#f5f4f0] border border-[#251f18]/06 transition-transform hover:scale-[1.005] hover:shadow-xl">
             <div className="grid md:grid-cols-2">
               <div className="aspect-square md:aspect-auto bg-[#faf9f6]">
-                <img
-                  src={MARKET_TOTE.image}
-                  alt={MARKET_TOTE.name}
-                  className="w-full h-full object-cover"
-                />
+                {toteImageUrl ? (
+                  <img
+                    src={toteImageUrl}
+                    alt={MARKET_TOTE.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : null}
               </div>
               <div className="p-10 md:p-14 flex flex-col justify-center">
                 <h2 className="font-sans-main font-black text-3xl md:text-4xl lg:text-5xl uppercase tracking-tighter leading-[0.95] text-[#251f18]">
