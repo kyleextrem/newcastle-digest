@@ -20,8 +20,13 @@ export function EditorialLink({
   children: ReactNode;
 }) {
   if (href.startsWith('http://') || href.startsWith('https://')) {
+    const samePublication = href.startsWith('https://directory.newcastledigest.com');
     return (
-      <a href={href} className={LINK_CLASS} target="_blank" rel="noopener noreferrer">
+      <a
+        href={href}
+        className={LINK_CLASS}
+        {...(samePublication ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+      >
         {children}
       </a>
     );

@@ -7,6 +7,7 @@ import {
   type DirectoryEvent,
   type DirectoryFeed,
 } from '@/lib/events-directory';
+import { DIRECTORY_URLS } from '@/lib/directory';
 
 const SUBMIT_URL = `${EVENTS_SITE_URL}/submit`;
 const FEATURE_URL = `${EVENTS_SITE_URL}/feature`;
@@ -24,6 +25,7 @@ const TIMEFRAME_LINKS = [
 const GUIDE_LINKS = [
   { label: 'Gig Guide', href: '/journal/newcastle-gig-guide' },
   { label: 'Markets guide', href: '/journal/newcastle-markets-guide' },
+  { label: 'Directory', href: DIRECTORY_URLS.home },
 ] as const;
 
 type EventsPageProps = {
@@ -74,15 +76,25 @@ export const EventsPage: React.FC<EventsPageProps> = ({ feed }) => {
                 {link.label}
               </a>
             ))}
-            {GUIDE_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="font-mono-main text-[10px] uppercase tracking-widest text-[#849bff] hover:opacity-70"
-              >
-                {link.label}
-              </Link>
-            ))}
+            {GUIDE_LINKS.map((link) =>
+              link.href.startsWith('http') ? (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="font-mono-main text-[10px] uppercase tracking-widest text-[#849bff] hover:opacity-70"
+                >
+                  {link.label}
+                </a>
+              ) : (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="font-mono-main text-[10px] uppercase tracking-widest text-[#849bff] hover:opacity-70"
+                >
+                  {link.label}
+                </Link>
+              ),
+            )}
           </nav>
         </div>
       </section>
@@ -191,6 +203,17 @@ export const EventsPage: React.FC<EventsPageProps> = ({ feed }) => {
             Newcastle Digest is an independent weekly guide for Newcastle locals.
             Every Wednesday it covers events, food, live music, sport, culture
             and the other things worth knowing about.
+          </p>
+          <p className="font-sans-main text-base text-[#251f18]/55 mt-4 leading-relaxed">
+            After you have picked a show or a market, look up a nearby café,
+            restaurant or local business in the{' '}
+            <a
+              href={DIRECTORY_URLS.home}
+              className="text-[#849bff] underline underline-offset-2 hover:opacity-70"
+            >
+              Newcastle Digest Directory
+            </a>
+            .
           </p>
           <Link
             href="/subscribe"

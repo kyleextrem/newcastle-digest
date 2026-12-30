@@ -8,6 +8,7 @@ import {
   TRIP_TYPE_OPTIONS,
   VISIT_STATUS_OPTIONS,
 } from '../../lib/editorial-enums'
+import { directoryBusinessMember } from './directoryBusiness'
 
 const isGetaways = (document?: Record<string, unknown> | null) => document?.section === 'getaways'
 const isJournal = (document?: Record<string, unknown> | null) => !isGetaways(document)
@@ -334,6 +335,16 @@ export const post = defineType({
       ],
       validation: (Rule) => Rule.max(6),
       description: 'Manual related content. Falls back to category or destination matches when empty.',
+    }),
+    defineField({
+      name: 'directoryBusinesses',
+      title: 'Directory businesses',
+      type: 'array',
+      group: 'editorial',
+      of: [directoryBusinessMember],
+      validation: (Rule) => Rule.max(3),
+      description:
+        'Optional. Add a Directory profile only when this article is about that business and editorial has approved the link. Leave empty to show nothing. Do not add unrelated businesses.',
     }),
     defineField({
       name: 'body',

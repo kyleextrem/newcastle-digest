@@ -126,6 +126,14 @@ export function trackFeaturedListingClick(params: { listing_type: 'event' | 'job
   trackEvent('featured_listing_click', params);
 }
 
+export function trackDirectoryReferralClick(params: {
+  placement: string;
+  destination: string;
+  query?: string;
+}) {
+  trackEvent('directory_referral_click', params);
+}
+
 export function trackAdvertisingEnquirySuccess(params: {
   product_id: string;
   social_plus: boolean;

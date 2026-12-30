@@ -28,6 +28,7 @@ Never modify:
 - `isPaidContent`
 - `paidContentLabel`
 - `relatedPosts`
+- `directoryBusinesses`
 - `category`
 - `author`
 - `coverImage` unless editorial intentionally replaces it

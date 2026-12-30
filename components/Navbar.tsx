@@ -3,6 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
+import { trackDirectoryReferralClick } from '@/lib/analytics';
+import { isDirectoryUrl } from '@/lib/directory';
 import { NAV_LINKS, isNavLinkActive } from '@/lib/navigation';
 
 interface NavbarProps {
@@ -11,9 +13,14 @@ interface NavbarProps {
 }
 
 const navLinkClass = (isDark: boolean, active: boolean) =>
-  `relative pb-1.5 whitespace-nowrap text-[10px] font-sans-main font-black uppercase tracking-[0.2em] transition-colors hover:text-[#849bff] ${
+  `relative pb-1.5 whitespace-nowrap text-[10px] font-sans-main font-black uppercase tracking-[0.16em] xl:tracking-[0.18em] transition-colors hover:text-[#849bff] ${
     active && isDark ? 'text-white' : active ? 'text-[#251f18]' : isDark ? 'text-white' : 'text-[#251f18]'
   }`;
+
+function trackIfDirectory(href: string, placement: string) {
+  if (!isDirectoryUrl(href)) return;
+  trackDirectoryReferralClick({ placement, destination: href });
+}
 
 export const Navbar: React.FC<NavbarProps> = ({ scrolled, pathname }) => {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -39,8 +46,8 @@ export const Navbar: React.FC<NavbarProps> = ({ scrolled, pathname }) => {
           <img src="/nd-logo.png" alt="Newcastle Digest" className="h-14 sm:h-16 md:h-20 w-auto object-contain" />
         </Link>
 
-        <div className="hidden lg:flex items-center flex-1 justify-center gap-6 xl:gap-8 min-w-0">
-          {NAV_LINKS.map((link) => {
+        <div className="hidden xl:flex items-center flex-1 justify-center gap-4 2xl:gap-6 min-w-0">
+          {NAV_LINKS.filter((link) => !link.hideOnDesktop).map((link) => {
             const active = !link.external && isNavLinkActive(link.href, pathname);
             const className = navLinkClass(isDark, active);
 
@@ -49,9 +56,8 @@ export const Navbar: React.FC<NavbarProps> = ({ scrolled, pathname }) => {
                 <a
                   key={link.name}
                   href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className={className}
+                  onClick={() => trackIfDirectory(link.href, 'nav_desktop')}
                 >
                   {link.name}
                 </a>
@@ -80,7 +86,7 @@ export const Navbar: React.FC<NavbarProps> = ({ scrolled, pathname }) => {
           <button
             type="button"
             onClick={() => setIsOpen(true)}
-            className={`lg:hidden p-2 hover:opacity-70 transition-opacity ${isDark ? 'text-white' : 'text-[#251f18]'}`}
+            className={`xl:hidden p-2 hover:opacity-70 transition-opacity ${isDark ? 'text-white' : 'text-[#251f18]'}`}
           >
             <Menu size={24} />
           </button>
@@ -88,8 +94,8 @@ export const Navbar: React.FC<NavbarProps> = ({ scrolled, pathname }) => {
       </div>
 
       {isOpen && (
-        <div className="fixed inset-0 z-[100] bg-[#faf9f6] text-[#251f18] flex flex-col p-6 sm:p-8" style={{ minHeight: '100dvh' }}>
-          <div className="flex justify-between items-center mb-16">
+        <div className="fixed inset-0 z-[100] bg-[#faf9f6] text-[#251f18] flex flex-col overflow-y-auto p-6 sm:p-8" style={{ minHeight: '100dvh' }}>
+          <div className="flex justify-between items-center mb-10 sm:mb-12">
             <Link href="/" onClick={() => setIsOpen(false)} className="focus:outline-none">
               <img src="/nd-logo.png" alt="Newcastle Digest" className="h-16 w-auto object-contain" />
             </Link>
@@ -97,16 +103,17 @@ export const Navbar: React.FC<NavbarProps> = ({ scrolled, pathname }) => {
               <X size={32} />
             </button>
           </div>
-          <div className="flex flex-col space-y-6 sm:space-y-8 items-center justify-center flex-grow text-center py-8">
+          <div className="flex flex-col space-y-5 sm:space-y-6 items-center justify-center flex-grow text-center py-6">
             {NAV_LINKS.map((link) =>
               link.external ? (
                 <a
                   key={link.name}
                   href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setIsOpen(false)}
-                  className="text-4xl font-sans-main font-black uppercase tracking-tighter text-[#251f18] hover:text-[#849bff] transition-colors"
+                  onClick={() => {
+                    trackIfDirectory(link.href, 'nav_mobile');
+                    setIsOpen(false);
+                  }}
+                  className="text-3xl sm:text-4xl font-sans-main font-black uppercase tracking-tighter text-[#251f18] hover:text-[#849bff] transition-colors"
                 >
                   {link.name}
                 </a>
@@ -115,7 +122,7 @@ export const Navbar: React.FC<NavbarProps> = ({ scrolled, pathname }) => {
                   key={link.name}
                   href={link.href}
                   onClick={() => setIsOpen(false)}
-                  className="text-4xl font-sans-main font-black uppercase tracking-tighter text-[#251f18] hover:text-[#849bff] transition-colors"
+                  className="text-3xl sm:text-4xl font-sans-main font-black uppercase tracking-tighter text-[#251f18] hover:text-[#849bff] transition-colors"
                 >
                   {link.name}
                 </Link>

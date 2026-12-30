@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
 import { Hero } from './Hero';
 import { TESTIMONIALS } from '@/constants';
+import { DirectoryHomeSection } from './DirectoryHomeSection';
 import { GetawaysHomeModule } from './GetawaysHomeModule';
 import { JournalSection } from './JournalSection';
 import type { JournalPost } from '@/lib/sanity';
@@ -105,6 +106,8 @@ export const HomePage: React.FC<{
           </div>
         </div>
       </section>
+
+      <DirectoryHomeSection />
 
       {/* Digest Provisions */}
       <section className="py-16 md:py-24 px-4 sm:px-6 md:px-8">

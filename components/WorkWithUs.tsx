@@ -8,6 +8,8 @@ import { EditorialExamples } from '@/components/advertising/EditorialExamples';
 import {
   ADVERTISING_AUDIENCE,
   CORE_ONE_OFF_PACKAGES,
+  DIRECTORY_ADD_BUSINESS_URL,
+  DIRECTORY_FEATURED_URL,
   EXPERIENCES_URL,
   FEATURED_EVENT_URL,
   FEATURED_JOB_URL,
@@ -23,6 +25,7 @@ import {
 import {
   trackAdvertisingCtaClick,
   trackAdvertisingEnquiryOpen,
+  trackDirectoryReferralClick,
   trackFeaturedListingClick,
 } from '@/lib/analytics';
 import { INSTAGRAM_URL } from '@/lib/site';
@@ -437,6 +440,53 @@ export function WorkWithUs({ initialProduct }: { initialProduct?: string | null 
             href={FEATURED_JOB_URL}
             onClick={() => trackFeaturedListingClick({ listing_type: 'job' })}
           />
+        </div>
+
+        <div className="mt-10 border-t border-[#251f18]/15 pt-8">
+          <p className="font-mono-main text-[10px] uppercase tracking-[0.22em] text-[#849bff]">
+            Newcastle Digest Directory
+          </p>
+          <h3 className="mt-3 font-sans-main text-2xl font-black tracking-tight">
+            List your business, then decide whether to advertise.
+          </h3>
+          <p className="mt-3 max-w-3xl font-sans-main text-base leading-relaxed text-[#251f18]/75">
+            A Directory listing is free. Local businesses can claim an existing profile or apply to
+            be added, with contact details, hours and reviews on the free plan. Featured category
+            placement is a paid advertising option for businesses that want to stand out in one
+            Directory category. Business Plus includes those Featured benefits, plus Newcastle Digest
+            newsletter and Journal advertising across the year.
+          </p>
+          <p className="mt-3 max-w-3xl font-sans-main text-base leading-relaxed text-[#251f18]/75">
+            Directory membership and Newcastle Digest advertising sit together, but they are not the
+            same thing. A listing does not buy editorial coverage, and a newsletter campaign does not
+            replace a Directory profile. Paid Directory plans are labelled as advertising.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <a
+              href={DIRECTORY_FEATURED_URL}
+              onClick={() =>
+                trackDirectoryReferralClick({
+                  placement: 'work_get_featured',
+                  destination: DIRECTORY_FEATURED_URL,
+                })
+              }
+              className={PRIMARY}
+            >
+              See Directory advertising
+            </a>
+            <a
+              href={DIRECTORY_ADD_BUSINESS_URL}
+              onClick={() =>
+                trackDirectoryReferralClick({
+                  placement: 'work_list_business',
+                  destination: DIRECTORY_ADD_BUSINESS_URL,
+                })
+              }
+              className="inline-flex items-center justify-center rounded-full border border-[#251f18]/20 px-6 py-3 font-mono-main text-[10px] uppercase tracking-widest text-[#251f18] transition-colors hover:border-[#251f18]"
+            >
+              List or claim a business
+            </a>
+          </div>
         </div>
         <div className="mt-8 max-w-3xl border border-[#251f18]/12 bg-white p-6">
           <h3 className="font-sans-main text-2xl font-black tracking-tight">Looking for something more tailored?</h3>

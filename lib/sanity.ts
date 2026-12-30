@@ -9,6 +9,7 @@ import {
   VISIT_STATUS_LABELS,
 } from '@/lib/editorial-enums'
 import { isWithinEditorialWindow } from '@/lib/editorial-dates'
+import type { DirectoryBusinessRef } from '@/lib/directory'
 import type { FlightDestinationView } from '@/lib/getaways-flights'
 import { resolveFlightDestinations } from '@/lib/getaways-flights'
 import {
@@ -164,6 +165,7 @@ export type JournalPost = {
     name: string
   }
   relatedPosts?: JournalPost[]
+  directoryBusinesses?: DirectoryBusinessRef[]
   body?: TypedObject[]
   activeSponsorship?: ActiveSponsorship | null
 }
@@ -324,6 +326,13 @@ export const postBySlugQuery = `*[${journalPost} && slug.current == $slug][0] {
   ${postFields},
   body,
   visitDisclosure,
+  directoryBusinesses[]{
+    _key,
+    name,
+    category,
+    suburb,
+    profileUrl
+  },
   relatedPosts[]->{
     ${cardFields}
   }
@@ -359,6 +368,13 @@ export const getawayBySlugQuery = `*[${getawayPost} && slug.current == $slug][0]
   ${postFields},
   body,
   visitDisclosure,
+  directoryBusinesses[]{
+    _key,
+    name,
+    category,
+    suburb,
+    profileUrl
+  },
   relatedPosts[]->{
     ${cardFields}
   }

@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { EditorialCommercialCta } from '@/components/editorial/EditorialCommercialCta'
 import { JournalCard } from '@/components/JournalCard'
 import { formatEditorialDate, showUpdatedDate } from '@/lib/editorial-dates'
+import { DIRECTORY_URLS } from '@/lib/directory'
 import { urlFor, type JournalLandingData, type JournalPost } from '@/lib/sanity'
 
 const PAGE_SIZE = 9
@@ -213,7 +214,15 @@ export function JournalIndex({ data }: { data: JournalLandingData }) {
               The essential Newcastle guides
             </h2>
             <p className="mb-8 max-w-2xl font-sans-main text-base leading-relaxed text-[#251f18]/60">
-              Evergreen local guides kept up to date for Newcastle readers.
+              Evergreen local guides kept up to date for Newcastle readers. When a guide points you
+              towards a café, market or local service, you can also look it up in the{' '}
+              <a
+                href={DIRECTORY_URLS.home}
+                className="text-[#849bff] underline underline-offset-2 hover:opacity-70"
+              >
+                Newcastle Digest Directory
+              </a>
+              .
             </p>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 md:gap-8">
               {data.essentialGuides.map((post) => (

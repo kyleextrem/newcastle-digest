@@ -1,13 +1,17 @@
+import { DIRECTORY_URLS } from '@/lib/directory';
+
 export type NavLink = {
   name: string;
   href: string;
   external?: boolean;
+  hideOnDesktop?: boolean;
 };
 
 export const NAV_LINKS: NavLink[] = [
-  { name: 'Home', href: '/' },
+  { name: 'Home', href: '/', hideOnDesktop: true },
   { name: 'Latest Edition', href: '/previous-newsletters' },
   { name: "What's On", href: '/events' },
+  { name: 'Directory', href: DIRECTORY_URLS.home, external: true },
   { name: 'Experiences', href: '/experiences' },
   { name: 'Shop', href: '/shop' },
   { name: 'Journal', href: '/journal' },
@@ -20,6 +24,10 @@ export const NAV_LINKS: NavLink[] = [
 export function isNavLinkActive(href: string, pathname: string): boolean {
   if (href === '/') {
     return pathname === '/';
+  }
+
+  if (href.startsWith('http://') || href.startsWith('https://')) {
+    return false;
   }
 
   const path = href.replace(/#.*/, '');

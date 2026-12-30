@@ -13,6 +13,7 @@ import {
 } from '@/components/editorial/SponsorshipPlacement'
 import { TravelSummary } from '@/components/editorial/TravelSummary'
 import { EditorialLink, EditorialLinks } from '@/components/EditorialLinks'
+import { DirectoryBusinessProfiles } from '@/components/editorial/DirectoryBusinessProfiles'
 import { JournalCard } from '@/components/JournalCard'
 import { JournalPortableText } from '@/components/JournalPortableText'
 import { NewsletterSubscribeCta } from '@/components/NewsletterSubscribeCta'
@@ -27,6 +28,7 @@ import {
   urlFor,
 } from '@/lib/sanity'
 import { getawaysOgImage } from '@/lib/getaways-seo'
+import { DIRECTORY_URLS } from '@/lib/directory'
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/site'
 import { articleJsonLd, breadcrumbJsonLd } from '@/lib/structured-data'
 
@@ -239,11 +241,15 @@ export default async function GetawayArticlePage({ params }: PageProps) {
           </div>
         ) : null}
 
+        <DirectoryBusinessProfiles businesses={post.directoryBusinesses} placement="getaways_article" />
+
         <div className="container mx-auto max-w-3xl">
           <EditorialLinks>
             More places to escape to live in{' '}
             <EditorialLink href="/getaways">Getaways</EditorialLink>. For what&apos;s on in
-            Newcastle, read the <EditorialLink href="/journal">Journal</EditorialLink>.
+            Newcastle, read the <EditorialLink href="/journal">Journal</EditorialLink>
+            . For local businesses before you leave or after you return, browse the{' '}
+            <EditorialLink href={DIRECTORY_URLS.home}>Newcastle Digest Directory</EditorialLink>.
           </EditorialLinks>
         </div>
 

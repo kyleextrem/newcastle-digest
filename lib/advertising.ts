@@ -1,5 +1,7 @@
 export const FEATURED_EVENT_URL = 'https://events.newcastledigest.com/feature';
 export const FEATURED_JOB_URL = 'https://jobs.newcastledigest.com/jobs/submit';
+export const DIRECTORY_FEATURED_URL = 'https://directory.newcastledigest.com/get-featured';
+export const DIRECTORY_ADD_BUSINESS_URL = 'https://directory.newcastledigest.com/add-business';
 export const EXPERIENCES_URL = 'https://experiences.newcastledigest.com';
 export const ADVERTISING_PIPELINE_LABEL = 'Newcastle Digest Sponsorships';
 

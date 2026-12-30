@@ -2,7 +2,9 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { trackDirectoryReferralClick } from '@/lib/analytics';
 import { openConsentPreferences } from '@/lib/consent';
+import { DIRECTORY_URLS, isDirectoryUrl } from '@/lib/directory';
 import { INSTAGRAM_URL } from '@/lib/site';
 
 const FOOTER_LINKS_PUBLISHING = [
@@ -10,6 +12,7 @@ const FOOTER_LINKS_PUBLISHING = [
   { name: 'Previous Newsletters', href: '/previous-newsletters' },
   { name: 'Getaways', href: '/getaways' },
   { name: "What's On", href: '/events' },
+  { name: 'Directory', href: DIRECTORY_URLS.home, external: true },
   { name: 'Shop', href: '/shop' },
   { name: 'Journal', href: '/journal' },
   { name: 'Subscribe', href: '/subscribe' },
@@ -23,6 +26,9 @@ const FOOTER_LINKS_MORE: {
 }[] = [
   { name: 'Advertise', href: '/work' },
   { name: 'Jobs', href: '/jobs' },
+  { name: 'Browse businesses', href: DIRECTORY_URLS.home, external: true },
+  { name: 'Claim your business', href: DIRECTORY_URLS.claimBusiness, external: true },
+  { name: 'List your business', href: DIRECTORY_URLS.addBusiness, external: true },
   { name: 'Behind the Digest', href: '/behind' },
   { name: 'Contact', href: '/contact' },
   { name: 'Submit an event', href: 'https://events.newcastledigest.com/submit', external: true },
@@ -49,15 +55,33 @@ export const Footer: React.FC = () => {
           <div className="space-y-4 md:space-y-8 lg:pt-0">
             <h4 className="font-mono-main text-[10px] uppercase tracking-[0.3em] text-[#849bff]">Publishing</h4>
             <div className="flex flex-col space-y-4 md:space-y-6">
-              {FOOTER_LINKS_PUBLISHING.map((link) => (
-                <Link
-                  key={link.name}
-                  href={link.href}
-                  className="text-left font-sans-main text-2xl md:text-3xl font-black uppercase tracking-tighter hover:text-[#849bff] transition-colors"
-                >
-                  {link.name}
-                </Link>
-              ))}
+              {FOOTER_LINKS_PUBLISHING.map((link) =>
+                link.external ? (
+                  <a
+                    key={link.name}
+                    href={link.href}
+                    onClick={() => {
+                      if (isDirectoryUrl(link.href)) {
+                        trackDirectoryReferralClick({
+                          placement: 'footer_publishing',
+                          destination: link.href,
+                        });
+                      }
+                    }}
+                    className="text-left font-sans-main text-2xl md:text-3xl font-black uppercase tracking-tighter hover:text-[#849bff] transition-colors"
+                  >
+                    {link.name}
+                  </a>
+                ) : (
+                  <Link
+                    key={link.name}
+                    href={link.href}
+                    className="text-left font-sans-main text-2xl md:text-3xl font-black uppercase tracking-tighter hover:text-[#849bff] transition-colors"
+                  >
+                    {link.name}
+                  </Link>
+                ),
+              )}
             </div>
           </div>
 
@@ -69,8 +93,15 @@ export const Footer: React.FC = () => {
                   <a
                     key={link.name}
                     href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    {...(isDirectoryUrl(link.href)
+                      ? {
+                          onClick: () =>
+                            trackDirectoryReferralClick({
+                              placement: 'footer_more',
+                              destination: link.href,
+                            }),
+                        }
+                      : { target: '_blank', rel: 'noopener noreferrer' })}
                     className="text-left font-sans-main text-2xl md:text-3xl font-black uppercase tracking-tighter hover:text-[#849bff] transition-colors"
                   >
                     {link.name}
