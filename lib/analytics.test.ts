@@ -14,6 +14,7 @@ import {
   trackGetawaysFlightDestinationClick,
   trackGetawaysLocalDiscoveryClick,
   trackGetawaysTransportModeSelect,
+  trackDirectoryReferralClick,
   trackMetaAdvertisingEnquiry,
   trackSponsorClick,
   trackSponsorImpression,
@@ -322,5 +323,17 @@ describe('getaways discovery analytics', () => {
     assert.equal(events[5]?.params?.transport_mode, 'fly')
     assert.equal(events[6]?.params?.destination_iata, 'DPS')
     assert.equal(events[7]?.params?.commercial, false)
+  })
+
+  it('records Directory referral clicks with placement and destination', () => {
+    installWindow()
+    trackDirectoryReferralClick({
+      placement: 'homepage_search',
+      destination: 'https://directory.newcastledigest.com/search?q=cafes',
+      query: 'cafes',
+    })
+    assert.equal(events[0]?.name, 'directory_referral_click')
+    assert.equal(events[0]?.params?.placement, 'homepage_search')
+    assert.equal(events[0]?.params?.query, 'cafes')
   })
 })

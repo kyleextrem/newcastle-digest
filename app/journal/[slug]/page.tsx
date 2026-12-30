@@ -12,6 +12,7 @@ import {
   SponsorshipPlacement,
 } from '@/components/editorial/SponsorshipPlacement'
 import { EditorialLink, EditorialLinks } from '@/components/EditorialLinks'
+import { DirectoryBusinessProfiles } from '@/components/editorial/DirectoryBusinessProfiles'
 import { JournalCard } from '@/components/JournalCard'
 import { JournalPortableText } from '@/components/JournalPortableText'
 import { NewsletterSubscribeCta } from '@/components/NewsletterSubscribeCta'
@@ -23,6 +24,7 @@ import {
   resolveRelatedArticles,
   urlFor,
 } from '@/lib/sanity'
+import { DIRECTORY_URLS } from '@/lib/directory'
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/site'
 import { articleJsonLd, breadcrumbJsonLd } from '@/lib/structured-data'
 
@@ -212,6 +214,8 @@ export default async function JournalArticlePage({ params }: PageProps) {
           </div>
         )}
 
+        <DirectoryBusinessProfiles businesses={post.directoryBusinesses} placement="journal_article" />
+
         {slug === 'newcastle-gig-guide' ? (
           <EditorialLinks>
             This guide is updated each Wednesday from the weekly email. See{' '}
@@ -220,10 +224,12 @@ export default async function JournalArticlePage({ params }: PageProps) {
             <EditorialLink href="/previous-newsletters">
               previous Newcastle Digest editions
             </EditorialLink>
-            , or open this week&apos;s{' '}
+            , open this week&apos;s{' '}
             <EditorialLink href="/journal/newcastle-markets-guide">
               Newcastle Markets Guide
             </EditorialLink>
+            , or look up a nearby venue in the{' '}
+            <EditorialLink href={DIRECTORY_URLS.home}>Newcastle Digest Directory</EditorialLink>
             .
           </EditorialLinks>
         ) : null}
@@ -236,10 +242,12 @@ export default async function JournalArticlePage({ params }: PageProps) {
             <EditorialLink href="/previous-newsletters">
               previous Newcastle Digest editions
             </EditorialLink>
-            , or open this week&apos;s{' '}
+            , open this week&apos;s{' '}
             <EditorialLink href="/journal/newcastle-gig-guide">
               Newcastle Gig Guide
             </EditorialLink>
+            , or look up a nearby café in the{' '}
+            <EditorialLink href={DIRECTORY_URLS.home}>Newcastle Digest Directory</EditorialLink>
             .
           </EditorialLinks>
         ) : null}
@@ -250,6 +258,8 @@ export default async function JournalArticlePage({ params }: PageProps) {
           <EditorialLinks>
             More local stories and weekly guides live in the{' '}
             <EditorialLink href="/journal">Newcastle Digest Journal</EditorialLink>
+            . For local businesses, browse the{' '}
+            <EditorialLink href={DIRECTORY_URLS.home}>Newcastle Digest Directory</EditorialLink>
             . For weekend escapes and regional holidays, explore{' '}
             <EditorialLink href="/getaways">Getaways from Newcastle</EditorialLink>
             . For past weekly emails,{' '}
@@ -272,6 +282,8 @@ export default async function JournalArticlePage({ params }: PageProps) {
             <EditorialLink href="/jobs">jobs in Newcastle</EditorialLink>
             ,{' '}
             <EditorialLink href="/events">what&apos;s on in Newcastle</EditorialLink>
+            , the{' '}
+            <EditorialLink href={DIRECTORY_URLS.home}>Newcastle Digest Directory</EditorialLink>
             , or{' '}
             <EditorialLink href="/subscribe">subscribe to the weekly email</EditorialLink>
             .

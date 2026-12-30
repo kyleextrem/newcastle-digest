@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { trackGetawaysLocalDiscoveryClick } from '@/lib/analytics'
 import { discoveryArticleHref } from '@/lib/getaways-discovery'
 import { localDiscoveryTheme } from '@/lib/getaways-local-discovery'
+import { DIRECTORY_URLS } from '@/lib/directory'
 import { getawayCoverUrl } from '@/lib/getaways-media'
 import type { JournalPost } from '@/lib/sanity'
 
@@ -37,12 +38,20 @@ export function LocalBackyardSection({
               {copy}
             </p>
           </div>
-          <Link
-            href="/journal"
-            className="shrink-0 font-sans-main text-sm font-semibold text-[#251f18] underline decoration-[#849bff] underline-offset-4 hover:text-[#3c4fa8]"
-          >
-            Explore the Journal
-          </Link>
+          <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+            <Link
+              href="/journal"
+              className="font-sans-main text-sm font-semibold text-[#251f18] underline decoration-[#849bff] underline-offset-4 hover:text-[#3c4fa8]"
+            >
+              Explore the Journal
+            </Link>
+            <a
+              href={DIRECTORY_URLS.home}
+              className="font-sans-main text-sm font-semibold text-[#251f18] underline decoration-[#849bff] underline-offset-4 hover:text-[#3c4fa8]"
+            >
+              Browse local businesses
+            </a>
+          </div>
         </div>
 
         <BackyardLayout posts={posts.slice(0, 6)} />

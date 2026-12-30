@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     absolute: 'Advertise in Newcastle | Newcastle Digest',
   },
   description:
-    'Reach Newcastle locals through newsletter advertising, sponsored articles, guide sponsorships, tourism campaigns and local experiences with Newcastle Digest.',
+    'Reach Newcastle locals through newsletter advertising, sponsored articles, guide sponsorships, Directory listings, tourism campaigns and local experiences with Newcastle Digest.',
   alternates: {
     canonical: '/work',
   },
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     ...OPEN_GRAPH_WEBSITE,
     title: 'Advertise in Newcastle | Newcastle Digest',
     description:
-      'Reach Newcastle locals through newsletter advertising, sponsored articles, guide sponsorships, tourism campaigns and local experiences with Newcastle Digest.',
+      'Reach Newcastle locals through newsletter advertising, sponsored articles, guide sponsorships, Directory listings, tourism campaigns and local experiences with Newcastle Digest.',
     url: WORK_URL,
     images: [{ url: WORK_OG_IMAGE_URL }],
   },
