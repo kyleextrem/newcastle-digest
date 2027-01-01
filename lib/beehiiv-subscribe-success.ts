@@ -57,11 +57,11 @@ export function isBeehiivSubscribeSuccess(payload: unknown) {
 }
 
 /**
- * Only navigate ourselves when we already hold the subscriber address.
- * Otherwise leave navigation to beehiiv's redirect_to so it can append ?email=.
+ * Always return a thank-you URL for embed fallbacks.
+ * Prefer navigating with a known email already stored in sessionStorage.
+ * Waiting for beehiiv's iframe parent redirect is unreliable on this site.
  */
-export function thankYouAssignUrl(location: string, email: string | null): string | null {
-  if (!email) return null;
+export function thankYouAssignUrl(location: string, _email: string | null): string {
   return thankYouPath(location);
 }
 

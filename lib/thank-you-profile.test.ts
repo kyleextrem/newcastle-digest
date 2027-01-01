@@ -161,9 +161,12 @@ describe('repeated clicks', () => {
 });
 
 describe('signup entry points', () => {
-  it('still sends new subscribers to the thank-you page without an email', () => {
+  it('keeps thank-you destinations stable for every signup source', () => {
     assert.equal(thankYouPath('subscribe_page'), '/thank-you?src=subscribe_page');
+    assert.equal(thankYouPath('homepage'), '/thank-you?src=homepage');
     assert.equal(thankYouPath('homepage').includes('email'), false);
+    // Embed helper remains for any leftover iframe markup / docs, even though
+    // on-site forms now subscribe via /api/beehiiv/subscribe.
     const embed = beehiivEmbedUrl('homepage');
     assert.equal(embed.includes('embeds.beehiiv.com/e1030bd0-e867-42b4-b64e-c3b75defc0d9'), true);
     assert.equal(embed.includes('redirect_to='), true);

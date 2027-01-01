@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { beehiivEmbedUrl } from '@/lib/beehiiv-embed';
+import { BeehiivSubscribeForm } from '@/components/BeehiivSubscribeForm';
 import { isSubscribed } from '@/lib/subscriber-session';
-import { useBeehiivSubscribeSuccess } from '@/hooks/useBeehiivSubscribeSuccess';
 
 export function NewsletterSubscribeCta({
   location,
@@ -17,7 +16,6 @@ export function NewsletterSubscribeCta({
   description?: string
 }) {
   const [visible, setVisible] = useState(true);
-  useBeehiivSubscribeSuccess(location);
 
   useEffect(() => {
     setVisible(!isSubscribed());
@@ -39,17 +37,7 @@ export function NewsletterSubscribeCta({
         <p className={`mb-5 font-sans-main text-white/80 ${title ? 'text-base md:text-lg' : 'text-sm'}`}>
           {description}
         </p>
-        <div className="beehiiv-embed-wrap">
-          <iframe
-            src={beehiivEmbedUrl(location)}
-            data-test-id="beehiiv-embed"
-            height="52"
-            frameBorder="0"
-            scrolling="no"
-            style={{ margin: 0, borderRadius: 0, backgroundColor: 'transparent' }}
-            title="Subscribe to Newcastle Digest"
-          />
-        </div>
+        <BeehiivSubscribeForm location={location} tone="onDark" />
         <p className="font-mono-main text-[9px] uppercase tracking-widest text-white/45 mt-4">
           Free. No spam. Unsubscribe anytime.
         </p>

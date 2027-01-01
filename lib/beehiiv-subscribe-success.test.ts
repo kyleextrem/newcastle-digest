@@ -36,8 +36,8 @@ describe('isBeehiivSubscribeSuccess', () => {
 });
 
 describe('thankYouAssignUrl', () => {
-  it('only returns a thank-you URL when an email is already known', () => {
-    assert.equal(thankYouAssignUrl('homepage', null), null);
+  it('always returns a thank-you URL so iframe fallbacks still navigate', () => {
+    assert.equal(thankYouAssignUrl('homepage', null), '/thank-you?src=homepage');
     assert.equal(thankYouAssignUrl('homepage', 'ada@example.com'), '/thank-you?src=homepage');
   });
 });

@@ -9,6 +9,11 @@ import {
 } from '@/lib/beehiiv-subscribe-success';
 import { markSignupTracked, markSubscribed, rememberPendingEmail } from '@/lib/subscriber-session';
 
+/**
+ * Fallback for any remaining beehiiv iframe embeds.
+ * On-site forms now use BeehiivSubscribeForm + /api/beehiiv/subscribe instead,
+ * because iframe parent redirects are unreliable here.
+ */
 export function useBeehiivSubscribeSuccess(location: string) {
   const handled = useRef(false);
 
@@ -35,13 +40,6 @@ export function useBeehiivSubscribeSuccess(location: string) {
       markSignupTracked();
 
       const assignUrl = thankYouAssignUrl(location, email);
-      if (!assignUrl) {
-        // No address in the message: leave beehiiv's parent redirect alone so it
-        // can append ?email= to /thank-you. Navigating here would drop it.
-        trackSignUp({ method: 'beehiiv_embed', location });
-        return;
-      }
-
       trackSignUp(
         { method: 'beehiiv_embed', location },
         {
