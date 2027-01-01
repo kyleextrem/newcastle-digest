@@ -2,40 +2,12 @@
 
 import { useEffect, useRef } from 'react';
 import { trackSignUp } from '@/lib/analytics';
-import { thankYouPath } from '@/lib/beehiiv-embed';
+import {
+  extractSubscribeEmail,
+  isBeehiivSubscribeSuccess,
+  thankYouAssignUrl,
+} from '@/lib/beehiiv-subscribe-success';
 import { markSignupTracked, markSubscribed, rememberPendingEmail } from '@/lib/subscriber-session';
-
-function extractEmail(payload: unknown): string | null {
-  if (!payload || typeof payload !== 'object') return null;
-  const obj = payload as Record<string, unknown>;
-
-  if (typeof obj.email === 'string' && obj.email.includes('@')) return obj.email;
-  if (typeof obj.subscriber_email === 'string' && obj.subscriber_email.includes('@')) {
-    return obj.subscriber_email;
-  }
-
-  if (obj.data && typeof obj.data === 'object') {
-    const data = obj.data as Record<string, unknown>;
-    if (typeof data.email === 'string' && data.email.includes('@')) return data.email;
-  }
-
-  return null;
-}
-
-function isBeehiivSuccess(payload: unknown) {
-  const payloadText =
-    typeof payload === 'string' ? payload.toLowerCase() : JSON.stringify(payload ?? '').toLowerCase();
-  const hasSubscribeSignal =
-    payloadText.includes('subscribe') ||
-    payloadText.includes('subscription') ||
-    payloadText.includes('beehiiv');
-  const hasSuccessSignal =
-    payloadText.includes('success') ||
-    payloadText.includes('submitted') ||
-    payloadText.includes('complete') ||
-    payloadText.includes('confirmed');
-  return hasSubscribeSignal && hasSuccessSignal;
-}
 
 export function useBeehiivSubscribeSuccess(location: string) {
   const handled = useRef(false);
@@ -54,17 +26,30 @@ export function useBeehiivSubscribeSuccess(location: string) {
         }
       }
 
-      if (!isBeehiivSuccess(payload)) return;
+      if (!isBeehiivSubscribeSuccess(payload)) return;
 
       handled.current = true;
-      rememberPendingEmail(extractEmail(payload));
+      const email = extractSubscribeEmail(payload);
+      rememberPendingEmail(email);
       markSubscribed();
       markSignupTracked();
-      trackSignUp({ method: 'beehiiv_embed', location }, {
-        onComplete: () => {
-          window.location.assign(thankYouPath(location));
+
+      const assignUrl = thankYouAssignUrl(location, email);
+      if (!assignUrl) {
+        // No address in the message: leave beehiiv's parent redirect alone so it
+        // can append ?email= to /thank-you. Navigating here would drop it.
+        trackSignUp({ method: 'beehiiv_embed', location });
+        return;
+      }
+
+      trackSignUp(
+        { method: 'beehiiv_embed', location },
+        {
+          onComplete: () => {
+            window.location.assign(assignUrl);
+          },
         },
-      });
+      );
     };
 
     window.addEventListener('message', onMessage);

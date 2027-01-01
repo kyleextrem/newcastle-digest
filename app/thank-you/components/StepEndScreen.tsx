@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Briefcase, CalendarDays, Instagram, Megaphone, Music, ShoppingBag, Star, Store, TrendingUp } from 'lucide-react';
+import { Briefcase, CalendarDays, Instagram, MapPin, Megaphone, Music, ShoppingBag, Store, TrendingUp } from 'lucide-react';
+import { directoryThankYouListingUrl } from '@/lib/directory';
 import type { EndScreenAudience } from '@/lib/thank-you-profile';
 import { LinkCard } from './cards/LinkCard';
 
@@ -16,7 +17,17 @@ type EndCard = {
 const LINK_CLASS =
   'inline-flex font-mono-main text-[9px] uppercase tracking-widest text-[#849bff] transition-colors hover:text-[#6a7be6]';
 
+const DIRECTORY_LISTING_HREF = directoryThankYouListingUrl();
+
 const BUSINESS_CARDS: EndCard[] = [
+  {
+    title: 'Newcastle Digest Directory',
+    description: 'Add or claim your free listing so locals can find you.',
+    href: DIRECTORY_LISTING_HREF,
+    label: 'Add your listing',
+    icon: <MapPin className="h-4 w-4" strokeWidth={2} />,
+    external: true,
+  },
   {
     title: 'Reach Newcastle locals',
     description: 'Advertise in Newcastle Digest through newsletter sponsorships, event promotions and other placements.',
@@ -39,14 +50,6 @@ const BUSINESS_CARDS: EndCard[] = [
     href: 'https://digeststudio.com.au',
     label: 'Work with us',
     icon: <TrendingUp className="h-4 w-4" strokeWidth={2} />,
-    external: true,
-  },
-  {
-    title: 'Testimo',
-    description: 'Make it easier to request and manage customer reviews.',
-    href: 'https://testimo.com.au',
-    label: 'Try Testimo',
-    icon: <Star className="h-4 w-4" strokeWidth={2} />,
     external: true,
   },
 ];
@@ -144,6 +147,21 @@ export function StepEndScreen({ audience }: { audience: EndScreenAudience }) {
       <h2 className="mx-auto mb-8 max-w-2xl text-center font-sans-main text-3xl font-black uppercase tracking-tighter text-[#251f18] sm:text-4xl">
         {heading}
       </h2>
+
+      {audience === 'business' ? (
+        <p className="mx-auto mb-8 max-w-xl text-center font-sans-main text-sm leading-relaxed text-[#251f18]/65 sm:text-base">
+          If you haven&apos;t already,{' '}
+          <a
+            href={DIRECTORY_LISTING_HREF}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#849bff] underline underline-offset-2 transition-colors hover:text-[#6a7be6]"
+          >
+            add or claim your free Directory listing
+          </a>
+          . It only takes a couple of minutes.
+        </p>
+      ) : null}
 
       <div className="mx-auto grid max-w-2xl grid-cols-2 gap-px border border-[#251f18]/08 bg-[#251f18]/08">
         {cards.map((card) => (

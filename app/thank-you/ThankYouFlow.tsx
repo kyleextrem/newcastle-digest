@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { sanitizePageLocation, trackSignUp } from '@/lib/analytics';
+import { emailFromSearchParams } from '@/lib/beehiiv-subscribe-success';
 import {
   hasTrackedSignup,
   markSignupTracked,
@@ -57,7 +58,7 @@ export function ThankYouFlow() {
   const hydrated = useRef(false);
 
   useLayoutEffect(() => {
-    const legacyEmail = searchParams.get('email');
+    const legacyEmail = emailFromSearchParams(searchParams);
     const src = searchParams.get('src');
     rememberPendingEmail(legacyEmail);
     const resolved = readPendingEmail(legacyEmail);
