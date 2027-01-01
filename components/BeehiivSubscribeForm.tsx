@@ -88,7 +88,15 @@ export function BeehiivSubscribeForm({
         | null;
 
       if (!response.ok || payload?.ok !== true) {
-        setError(payload?.error || 'Could not subscribe just now. Try again.');
+        const message =
+          typeof payload?.error === 'string' && payload.error.trim()
+            ? payload.error.trim()
+            : 'Could not subscribe just now. Try again.';
+        setError(
+          message === 'Server configuration error'
+            ? 'Subscribe is temporarily unavailable. Please try again soon.'
+            : message,
+        );
         setStatus('error');
         return;
       }
