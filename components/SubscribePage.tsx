@@ -1,11 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import Script from 'next/script';
 import { Check } from 'lucide-react';
-import { useBeehiivSubscribeSuccess } from '@/hooks/useBeehiivSubscribeSuccess';
-import { beehiivDirectSubscribeUrl, beehiivEmbedUrl } from '@/lib/beehiiv-embed';
+import { BeehiivSubscribeForm } from '@/components/BeehiivSubscribeForm';
 
 const SUBSCRIBE_LOCATION = 'subscribe_page';
 
@@ -37,27 +35,8 @@ const BENEFITS: { text: React.ReactNode; key: string }[] = [
 ];
 
 export const SubscribePage: React.FC = () => {
-  const [embedLoaded, setEmbedLoaded] = useState(false);
-  const [showFallback, setShowFallback] = useState(false);
-  useBeehiivSubscribeSuccess(SUBSCRIBE_LOCATION);
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => {
-      setShowFallback(true);
-    }, 3000);
-
-    return () => {
-      window.clearTimeout(timeout);
-    };
-  }, []);
-
   return (
-    <>
-      <Script
-        src="https://subscribe-forms.beehiiv.com/attribution.js"
-        strategy="afterInteractive"
-      />
-      <div className="min-h-screen flex flex-col md:flex-row">
+    <div className="min-h-screen flex flex-col md:flex-row">
       {/* Left: value bullets */}
       <div className="order-2 md:order-1 relative w-full md:w-[48%] lg:w-[45%] min-h-[40vh] md:min-h-screen flex flex-col justify-center px-6 sm:px-10 md:px-12 lg:px-16 py-16 md:py-24 overflow-hidden">
         <div className="absolute inset-0">
@@ -125,29 +104,11 @@ export const SubscribePage: React.FC = () => {
           </p>
 
           <div className="mb-6">
-            <div className="beehiiv-embed-wrap">
-              <iframe
-                src={beehiivEmbedUrl(SUBSCRIBE_LOCATION)}
-                data-test-id="beehiiv-embed"
-                height="52"
-                frameBorder="0"
-                scrolling="no"
-                style={{ margin: 0, borderRadius: 0, backgroundColor: 'transparent' }}
-                title="Subscribe to Newcastle Digest - Enter your email and click Join the Digest"
-                aria-label="Email subscription form"
-                onLoad={() => setEmbedLoaded(true)}
-              />
-            </div>
-            {!embedLoaded && showFallback && (
-              <a
-                href={beehiivDirectSubscribeUrl(SUBSCRIBE_LOCATION)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex mt-4 px-6 py-3 rounded-full bg-[#251f18] text-[#faf9f6] font-mono-main text-[10px] uppercase tracking-widest hover:bg-[#849bff] transition-colors"
-              >
-                Open subscribe form
-              </a>
-            )}
+            <BeehiivSubscribeForm
+              location={SUBSCRIBE_LOCATION}
+              tone="onLight"
+              buttonLabel="Join the Digest"
+            />
           </div>
 
           <p className="font-sans-main text-sm text-[#251f18]/70 mb-3">
@@ -160,6 +121,5 @@ export const SubscribePage: React.FC = () => {
         </div>
       </div>
     </div>
-    </>
   );
 };

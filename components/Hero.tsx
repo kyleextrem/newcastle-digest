@@ -1,15 +1,13 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useBeehiivSubscribeSuccess } from '@/hooks/useBeehiivSubscribeSuccess';
-import { beehiivEmbedUrl } from '@/lib/beehiiv-embed';
+import { BeehiivSubscribeForm } from '@/components/BeehiivSubscribeForm';
 import { isSubscribed } from '@/lib/subscriber-session';
 
 const HERO_LOCATION = 'homepage';
 
 export const Hero: React.FC = () => {
   const [showForm, setShowForm] = useState(true);
-  useBeehiivSubscribeSuccess(HERO_LOCATION);
 
   useEffect(() => {
     setShowForm(!isSubscribed());
@@ -43,7 +41,7 @@ export const Hero: React.FC = () => {
               Read by 7,500+ Newcastle locals.
             </p>
             <h1 className="font-sans-main font-black text-[clamp(2.5rem,6.6vw,6rem)] uppercase tracking-tight leading-[0.88]">
-              <span className="text-[#251f18] block">What's On in</span>
+              <span className="text-[#251f18] block">What&apos;s On in</span>
               <span className="text-[#251f18] block">Newcastle NSW,</span>
               <span className="text-[#849bff] block">Every Week</span>
             </h1>
@@ -51,7 +49,7 @@ export const Hero: React.FC = () => {
               The best of Newcastle, <span className="text-[#849bff]">delivered directly to you.</span>
             </p>
             <p className="font-sans-main text-lg md:text-xl text-[#251f18]/55 mt-5 max-w-3xl mx-auto leading-relaxed">
-              Newcastle Digest is Newcastle's independent weekly guide to what's happening across the city, covering events, food, live music, sport, culture, history, local stories and the things worth knowing about.
+              Newcastle Digest is Newcastle&apos;s independent weekly guide to what&apos;s happening across the city, covering events, food, live music, sport, culture, history, local stories and the things worth knowing about.
             </p>
           </div>
 
@@ -65,17 +63,7 @@ export const Hero: React.FC = () => {
                   <p className="font-sans-main text-white/80 text-sm mb-5">
                     Every Wednesday. No spam, just Newcastle.
                   </p>
-                  <div className="beehiiv-embed-wrap">
-                    <iframe
-                      src={beehiivEmbedUrl(HERO_LOCATION)}
-                      data-test-id="beehiiv-embed"
-                      height="52"
-                      frameBorder="0"
-                      scrolling="no"
-                      style={{ margin: 0, borderRadius: 0, backgroundColor: 'transparent' }}
-                      title="Subscribe to Newcastle Digest"
-                    />
-                  </div>
+                  <BeehiivSubscribeForm location={HERO_LOCATION} tone="onDark" />
                   <p className="font-mono-main text-[9px] uppercase tracking-widest text-white/45 mt-4">
                     Free. No spam. Unsubscribe anytime.
                   </p>
