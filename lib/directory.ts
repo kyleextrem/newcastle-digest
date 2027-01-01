@@ -10,6 +10,15 @@ export const DIRECTORY_URLS = {
   getFeatured: `${DIRECTORY_ORIGIN}/get-featured`,
 } as const;
 
+/** Free add/claim listing page with thank-you attribution. */
+export function directoryThankYouListingUrl(): string {
+  const url = new URL(DIRECTORY_URLS.addBusiness);
+  url.searchParams.set('utm_source', 'newcastledigest');
+  url.searchParams.set('utm_medium', 'thank_you');
+  url.searchParams.set('utm_campaign', 'directory');
+  return url.toString();
+}
+
 export const DIRECTORY_HOME_CATEGORIES = [
   { name: 'Eat & Drink', href: `${DIRECTORY_ORIGIN}/industry/eat-drink` },
   { name: 'Things to Do', href: `${DIRECTORY_ORIGIN}/industry/things-to-do` },

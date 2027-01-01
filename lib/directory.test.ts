@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   DIRECTORY_URLS,
   directorySearchUrl,
+  directoryThankYouListingUrl,
   isDirectoryBusinessUrl,
   isDirectoryUrl,
   resolveDirectoryBusinesses,
@@ -19,6 +20,17 @@ describe('directorySearchUrl', () => {
 
   it('falls back to the Directory home when the query is empty', () => {
     assert.equal(directorySearchUrl('   '), DIRECTORY_URLS.home);
+  });
+});
+
+describe('directoryThankYouListingUrl', () => {
+  it('points at the free add/claim page with thank-you UTMs', () => {
+    const href = directoryThankYouListingUrl();
+    const url = new URL(href);
+    assert.equal(url.origin + url.pathname, 'https://directory.newcastledigest.com/add-business');
+    assert.equal(url.searchParams.get('utm_source'), 'newcastledigest');
+    assert.equal(url.searchParams.get('utm_medium'), 'thank_you');
+    assert.equal(url.searchParams.get('utm_campaign'), 'directory');
   });
 });
 

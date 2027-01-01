@@ -18,6 +18,7 @@ type CapturedCall = {
 const originalFetch = globalThis.fetch;
 const originalKey = process.env.BEEHIIV_API_KEY;
 const originalPublication = process.env.BEEHIIV_PUBLICATION_ID;
+const originalMock = process.env.BEEHIIV_SUBSCRIBER_MOCK;
 
 function savedBody() {
   return JSON.stringify({ data: { id: SUBSCRIPTION_ID, email: EMAIL } });
@@ -60,6 +61,8 @@ afterEach(() => {
   else process.env.BEEHIIV_API_KEY = originalKey;
   if (originalPublication === undefined) delete process.env.BEEHIIV_PUBLICATION_ID;
   else process.env.BEEHIIV_PUBLICATION_ID = originalPublication;
+  if (originalMock === undefined) delete process.env.BEEHIIV_SUBSCRIBER_MOCK;
+  else process.env.BEEHIIV_SUBSCRIBER_MOCK = originalMock;
 });
 
 describe('POST /api/beehiiv/subscriber', () => {
@@ -177,6 +180,32 @@ describe('POST /api/beehiiv/subscriber', () => {
 
     assert.equal(response.status, 500);
     assert.deepEqual(await response.json(), { error: 'Server configuration error' });
+    assert.equal(calls.length, 0);
+  });
+
+  it('serves a local mock without calling beehiiv when mock mode is on', async () => {
+    delete process.env.BEEHIIV_API_KEY;
+    process.env.BEEHIIV_PUBLICATION_ID = PUBLICATION_ID;
+    process.env.BEEHIIV_SUBSCRIBER_MOCK = '1';
+    const calls = installFetch(() => ({ status: 200, body: savedBody() }));
+
+    const response = await post({
+      email: EMAIL,
+      runs_business: 'yes',
+      interests: TOP_THREE.concat(['markets-shopping', 'arts-culture', 'fitness-outdoors']),
+      tags: TOP_THREE,
+    });
+    const payload = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(payload, {
+      ok: true,
+      fields: {
+        runs_business: { ok: true },
+        interests: { ok: true },
+        tags: { ok: true },
+      },
+    });
     assert.equal(calls.length, 0);
   });
 });

@@ -170,3 +170,10 @@ describe('signup entry points', () => {
     assert.equal(decodeURIComponent(embed).includes('/thank-you?src=homepage'), true);
   });
 });
+
+describe('business end screen audience', () => {
+  it('keeps business owners on the business end screen', () => {
+    assert.equal(endScreenAudience('yes'), 'business');
+    assert.equal(endScreenAudience('no'), 'reader');
+  });
+});
